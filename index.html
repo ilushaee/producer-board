@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="8501dc77194a">
+<meta name="build" content="e66d3d861c0b">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -705,6 +705,12 @@ body.on-chats .fab { display: none; }
   .composer textarea { min-height: 42px; }
   .composer .btn { min-height: 42px; }
 }
+
+/* Подписи в переписке: кто с кем говорит, слева собеседник, справа аккаунт. */
+.route { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; font-size: 13px; color: var(--ink-2); }
+.route .acc { font-size: 12.5px; }
+.who-chip { padding: 1px 8px; border-radius: 8px; background: var(--glass-2); color: var(--ink); font-weight: 600; font-size: 12.5px; }
+.bubble.in .bt { text-align: left; }
 </style>
 </head>
 <body>
@@ -1939,14 +1945,14 @@ function threadView(c, messages) {
   const body = messages.flatMap(m => {
     const d = day(m.at), out = [];
     if (d !== last) { last = d; out.push(h('div', { class: 'day-sep' }, d)); }
-    out.push(h('div', { class: `bubble ${m.dir}${m.pending ? ' pending' : ''}` }, h('div', {}, m.text), h('span', { class: 'bt' }, m.pending ? 'отправляется…' : [m.dir === 'out' && m.who ? `${m.who} · ` : '', new Date(m.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })].join(''))));
+    out.push(h('div', { class: `bubble ${m.dir}${m.pending ? ' pending' : ''}` }, h('div', {}, m.text), h('span', { class: 'bt' }, m.pending ? 'отправляется…' : [m.who ? `${m.who} · ` : '', new Date(m.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })].join(''))));
     return out;
   });
   const msgs = h('div', { class: 'thread-msgs' }, body.length ? body : h('p', { class: 'hint pad' }, 'Сообщений пока нет'));
   msgs.scrollTop = chatsUi.keep?.id === c.id ? chatsUi.keep.top : 1e9;
   setTimeout(() => { if (chatsUi.keep?.id !== c.id || chatsUi.keep.bottom) msgs.scrollTop = msgs.scrollHeight; });
   msgs.addEventListener('scroll', () => { chatsUi.keep = { id: c.id, top: msgs.scrollTop, bottom: msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 60 }; });
-  const ta = h('textarea', { rows: 2, placeholder: `Ответить от имени «${c.account_name}»`, 'aria-label': 'Ответ', maxlength: 4000,
+  const ta = h('textarea', { rows: 2, placeholder: `${c.account_name} → ${c.name}`, 'aria-label': 'Ответ', maxlength: 4000,
     oninput: e => { chatsUi.draft[c.id] = e.target.value; },
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && MOUSE && !e.isComposing) { e.preventDefault(); sendChat(c, ta, btn); } } });
   ta.value = chatsUi.draft[c.id] ?? '';
@@ -1955,7 +1961,8 @@ function threadView(c, messages) {
     h('button', { class: 'tagpill add', type: 'button', 'data-key': 'chat-tag', onclick: e => addChatTag(c, e.currentTarget) }, '+ тег'));
   return h('div', { class: 'thread' },
     h('div', { class: 'thread-head' }, h('button', { class: 'btn back', type: 'button', 'aria-label': 'К списку', onclick: () => { chatsUi.active = null; chatsUi.thread = null; drawChats(); } }, '←'),
-      h('div', { class: 'thread-who' }, h('b', {}, c.name), h('span', { class: 'hint' }, [c.username ? `@${c.username}` : '', `аккаунт: ${c.account_name}`].filter(Boolean).join(' · ')), tags)),
+      h('div', { class: 'thread-who' }, h('b', {}, c.name), h('span', { class: 'hint' }, c.username ? `@${c.username}` : null),
+        h('span', { class: 'route' }, h('span', { class: `acc ${accountColor(c.account)}` }, c.account_name), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '⇄'), h('span', { class: 'who-chip' }, c.name)), tags)),
     msgs, h('div', { class: 'composer' }, ta, btn));
 }
 function addChatTag(c, anchor) {
