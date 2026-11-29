@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="cd6a6771c552">
+<meta name="build" content="c64aff508c0e">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -711,6 +711,17 @@ body.on-chats .fab { display: none; }
 .route .acc { font-size: 12.5px; }
 .who-chip { padding: 1px 8px; border-radius: 8px; background: var(--glass-2); color: var(--ink); font-weight: 600; font-size: 12.5px; }
 .bubble.in .bt { text-align: left; }
+
+/* Цветные теги диалогов: один тег на диалог. */
+.tagpill { border: 0; font-weight: 600; color: #17121f; background: #c9c5d6; }
+.tagpill.add { background: none; border: 1px dashed var(--line); color: var(--ink-2); font-weight: 500; }
+.tagpill.tg1 { background: #8fb0ff; } .tagpill.tg2 { background: #ff8a7a; } .tagpill.tg3 { background: #7be0a3; }
+.tagpill.tg4 { background: #ffd166; } .tagpill.tg5 { background: #b9b6c4; } .tagpill.tg6 { background: #d6a8ff; }
+.tagpill.tg7 { background: #ff9ccf; } .tagpill.tg8 { background: #6fdde0; } .tagpill.tg9 { background: #ffb36b; }
+.tagpill .caret { font-size: 9px; opacity: .7; }
+.menu-item .dot.tgdot.tg1 { background: #8fb0ff; } .menu-item .dot.tgdot.tg2 { background: #ff8a7a; } .menu-item .dot.tgdot.tg3 { background: #7be0a3; }
+.menu-item .dot.tgdot.tg4 { background: #ffd166; } .menu-item .dot.tgdot.tg5 { background: #b9b6c4; } .menu-item .dot.tgdot.tg6 { background: #d6a8ff; }
+.menu-item .dot.tgdot.tg7 { background: #ff9ccf; } .menu-item .dot.tgdot.tg8 { background: #6fdde0; } .menu-item .dot.tgdot.tg9 { background: #ffb36b; }
 </style>
 </head>
 <body>
@@ -1750,7 +1761,7 @@ function pickMenu(anchor, key, title, options, current, pick) {
   const choose = v => { close(); if (v !== current) pick(v); };
   const items = options.map(o => h('button', { class: `menu-item${o.dot ? ` s-${o.dot}` : ''}${o.value === current ? ' on' : ''}`, type: 'button', role: 'menuitemradio',
     'aria-checked': String(o.value === current), onclick: e => { e.stopPropagation(); choose(o.value); } },
-    o.dot || o.color ? h('span', { class: `dot${o.color ? ` c-dot ${o.color}` : ''}`, 'aria-hidden': 'true' }) : null, h('span', { class: 'menu-label' }, o.label, o.hint ? h('span', { class: 'hint' }, o.hint) : null),
+    o.dot || o.color || o.tag ? h('span', { class: `dot${o.color ? ` c-dot ${o.color}` : ''}${o.tag ? ` tgdot tg${tagColor(o.tag)}` : ''}`, 'aria-hidden': 'true' }) : null, h('span', { class: 'menu-label' }, o.label, o.hint ? h('span', { class: 'hint' }, o.hint) : null),
     o.value === current ? h('span', { class: 'tick', 'aria-hidden': 'true' }, '✓') : null));
   const menu = h('div', { class: 'status-menu', role: 'menu', 'data-for': key, 'aria-label': title }, items);
   document.body.append(menu);
@@ -1876,6 +1887,9 @@ function setDates(kind, id, dates, verb = 'Теперь') {
 const pageProject = () => Number(here().match(/^#\/p\/(\d+)$/)?.[1]) || null;
 const CHATS = () => REMOTE && !!state?.telegram?.relay && !!state?.telegram?.bot;
 const CHAT_TAGS = ['Лид', 'Горячий', 'Клиент', 'Ждёт ответа', 'Не целевой'];
+const tagColor = name => { const i = CHAT_TAGS.indexOf(name); if (i >= 0) return i + 1; let h = 0; for (const ch of name) h = (h * 31 + ch.charCodeAt(0)) >>> 0; return 6 + (h % 4); };
+const tagOf = c => c.tags[0] ?? null;
+const tagPill = (name, extra = '') => h('span', { class: `tagpill tg${tagColor(name)}${extra}` }, name);
 const chatsUi = { list: null, accounts: [], tags: [], account: '', tag: '', active: null, thread: null, draft: {}, error: null, timer: null, v: '', tv: '', busy: false };
 const chatTime = iso => {
   if (!iso) return '';
@@ -1908,7 +1922,7 @@ function chats() {
 function drawChats() {
   const root = $('#chats-root');
   if (!root) return;
-  const u = chatsUi, list = (u.list ?? []).filter(c => (!u.account || c.account === u.account) && (!u.tag || c.tags.includes(u.tag)));
+  const u = chatsUi, list = (u.list ?? []).filter(c => (!u.account || c.account === u.account) && (!u.tag || tagOf(c) === u.tag));
   const active = u.active && u.thread?.chat;
   root.classList.toggle('open', !!u.active);
   const filter = (key, label, all, opts, cur, set) => h('button', { class: `btn pick${cur ? ' set' : ''}`, type: 'button', 'aria-haspopup': 'menu', 'data-key': `cf-${key}`,
@@ -1917,11 +1931,11 @@ function drawChats() {
   const row = c => h('button', { class: `chat-row${c.id === u.active ? ' on' : ''}${c.unread ? ' new' : ''}`, type: 'button', 'data-key': `chat-${c.id}`, onclick: () => openChat(c.id) },
     h('div', { class: 'chat-top' }, h('b', {}, c.name), h('span', { class: 'hint' }, chatTime(c.at))),
     h('div', { class: 'chat-last' }, h('span', {}, c.last || '—'), c.unread ? h('i', { class: 'unread' }, String(c.unread)) : null),
-    h('div', { class: 'chat-meta' }, h('span', { class: `acc ${accountColor(c.account)}` }, c.account_name), ...c.tags.map(t => h('span', { class: 'tagpill' }, t))));
+    h('div', { class: 'chat-meta' }, h('span', { class: `acc ${accountColor(c.account)}` }, c.account_name), tagOf(c) ? tagPill(tagOf(c)) : null));
   const side = h('div', { class: 'chat-list' },
     h('div', { class: 'chat-filters' },
       state.telegram?.bot && (u.accounts.length > 1 || u.account) ? filter('account', 'Аккаунт', 'все', u.accounts.map(a => ({ value: a.id, label: a.name })), u.account, v => { u.account = v; }) : null,
-      u.tags.length || u.tag ? filter('tag', 'Тег', 'все', u.tags.map(t => ({ value: t, label: t })), u.tag, v => { u.tag = v; }) : null),
+      u.tags.length || u.tag ? filter('tag', 'Тег', 'все', u.tags.map(t => ({ value: t, label: t, tag: t })), u.tag, v => { u.tag = v; }) : null),
     u.error ? h('p', { class: 'err' }, u.error) : null,
     !u.list ? h('p', { class: 'hint pad' }, 'Загружаю…') : list.length ? list.map(row)
       : h('div', { class: 'blank' }, u.list.length ? 'По этому фильтру ничего нет.' : ['Пока нет сообщений. Подключи бота к своему Telegram-аккаунту: «Настройки Telegram» → «Telegram для бизнеса» → «Чат-боты» → @', state.telegram.bot, '. Новые сообщения появятся здесь.']));
@@ -1957,20 +1971,21 @@ function threadView(c, messages) {
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && MOUSE && !e.isComposing) { e.preventDefault(); sendChat(c, ta, btn); } } });
   ta.value = chatsUi.draft[c.id] ?? '';
   const btn = h('button', { class: 'btn main', type: 'button', 'data-key': 'chat-send', onclick: () => sendChat(c, ta, btn) }, 'Отправить');
-  const tags = h('div', { class: 'thread-tags' }, ...c.tags.map(t => h('button', { class: 'tagpill on', type: 'button', title: 'Убрать тег', onclick: () => setChatTags(c, c.tags.filter(x => x !== t)) }, t, h('span', { 'aria-hidden': 'true' }, ' ×'))),
-    h('button', { class: 'tagpill add', type: 'button', 'data-key': 'chat-tag', onclick: e => addChatTag(c, e.currentTarget) }, '+ тег'));
+  const cur = tagOf(c);
+  const tags = h('div', { class: 'thread-tags' }, h('button', { class: `tagpill ${cur ? `tg${tagColor(cur)}` : 'add'}`, type: 'button', 'data-key': 'chat-tag', 'aria-haspopup': 'menu', 'aria-label': `Тег: ${cur ?? 'нет'}. Изменить`, onclick: e => pickChatTag(c, e.currentTarget) }, cur ?? '+ тег', h('span', { class: 'caret', 'aria-hidden': 'true' }, ' ▾')));
   return h('div', { class: 'thread' },
     h('div', { class: 'thread-head' }, h('button', { class: 'btn back', type: 'button', 'aria-label': 'К списку', onclick: () => { chatsUi.active = null; chatsUi.thread = null; drawChats(); } }, '←'),
       h('div', { class: 'thread-who' }, h('b', {}, c.name), h('span', { class: 'hint' }, c.username ? `@${c.username}` : null),
         h('span', { class: 'route' }, h('span', { class: `acc ${accountColor(c.account)}` }, c.account_name), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '⇄'), h('span', { class: 'who-chip' }, c.name)), tags)),
     msgs, h('div', { class: 'composer' }, ta, btn));
 }
-function addChatTag(c, anchor) {
-  const free = [...new Set([...CHAT_TAGS, ...chatsUi.tags])].filter(t => !c.tags.includes(t));
-  pickMenu(anchor, 'c-tag', 'Добавить тег', [...free.map(t => ({ value: t, label: t })), { value: '__new', label: 'Свой тег…' }], null, v => {
-    if (v !== '__new') { setChatTags(c, [...c.tags, v]); return; }
-    openDialog('Новый тег', [input('Название', 'tag', '', { required: true, maxlength: 24, placeholder: 'Например: Предзапись' })], {
-      label: 'Добавить', save: async f => { await setChatTags(c, [...c.tags, f.tag.trim()]); },
+function pickChatTag(c, anchor) {
+  const cur = tagOf(c) ?? '';
+  const names = [...new Set([...CHAT_TAGS, ...chatsUi.tags, ...(cur ? [cur] : [])])];
+  pickMenu(anchor, 'c-tag', 'Тег диалога', [{ value: '', label: 'Без тега' }, ...names.map(t => ({ value: t, label: t, tag: t })), { value: '__new', label: 'Свой тег…' }], cur, v => {
+    if (v !== '__new') { setChatTags(c, v ? [v] : []); return; }
+    openDialog('Свой тег', [input('Название', 'tag', '', { required: true, maxlength: 24, placeholder: 'Например: Предзапись' })], {
+      label: 'Поставить', save: async f => { await setChatTags(c, [f.tag.trim()]); },
     });
   });
 }
