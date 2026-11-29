@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="9876fe829865">
+<meta name="build" content="6d58c73a4fbe">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -1984,7 +1984,7 @@ function threadView(c, messages) {
   return h('div', { class: 'thread' },
     h('div', { class: 'thread-head' }, h('button', { class: 'btn back', type: 'button', 'aria-label': 'К списку', onclick: () => { chatsUi.active = null; chatsUi.thread = null; drawChats(); } }, '←'),
       h('div', { class: 'thread-who' }, h('b', {}, c.name), h('span', { class: 'hint' }, c.username ? `@${c.username}` : null),
-        h('span', { class: 'route' }, h('span', { class: `acc ${accountColor(c.account)}` }, c.account_name), h('span', { class: 'arrow', 'aria-hidden': 'true' }, '⇄'), h('span', { class: 'who-chip' }, c.name)), tags)),
+        h('span', { class: 'route' }, h('span', { class: `acc ${accountColor(c.account)}` }, c.account_name)), tags)),
     msgs, h('div', { class: 'composer' }, ta, btn));
 }
 function pickChatTag(c, anchor) {
