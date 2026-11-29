@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="57f0eb5e8988">
+<meta name="build" content="550e8d10e8b2">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -744,6 +744,16 @@ body.on-chats .fab { display: none; }
   .thread-who { display: grid; gap: 3px; }
   .btn.back { align-self: flex-start; }
 }
+/* Шапка диалога в одну строку: слева имя, справа аккаунт и тег. */
+.thread-head { align-items: center; }
+.thread-who { display: flex; align-items: center; justify-content: space-between; gap: 8px; min-width: 0; }
+.thread-name { flex: 1 1 auto; min-width: 0; flex-wrap: nowrap; }
+.thread-name b { overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
+.thread-name .hint { display: none; }
+.thread-meta { flex: none; flex-wrap: nowrap; gap: 5px; }
+.thread-meta .acc, .thread-meta .tagpill { white-space: nowrap; }
+@media (min-width: 761px) { .thread-name .hint { display: inline; } }
+@media (max-width: 760px) { .thread-who { display: flex; } .thread-meta .acc { max-width: 90px; overflow: hidden; text-overflow: ellipsis; } }
 </style>
 </head>
 <body>
