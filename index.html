@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="6d58c73a4fbe">
+<meta name="build" content="57f0eb5e8988">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -728,6 +728,22 @@ body.on-chats .fab { display: none; }
 .composer textarea { min-height: 42px; height: 42px; max-height: 140px; padding: 9px 12px; line-height: 22px; overflow-y: auto; }
 .composer .btn { min-height: 42px; }
 @media (max-width: 760px) { .composer textarea { min-height: 40px; height: 40px; } .composer .btn { min-height: 40px; padding: 0 14px; } }
+
+.thread-who { width: 100%; }
+.thread-name { display: flex; flex-wrap: wrap; align-items: baseline; gap: 2px 8px; min-width: 0; }
+.thread-meta { display: flex; flex-wrap: wrap; align-items: center; gap: 6px; }
+.thread-head { align-items: center; }
+@media (max-width: 760px) {
+  /* Диалоги на телефоне: страница не листается, чат занимает весь экран между верхом и нижним меню. */
+  html:has(body.on-chats), body.on-chats { overflow: hidden; overscroll-behavior: none; height: 100%; }
+  body.on-chats main { padding: 0; }
+  body.on-chats .chats-page { position: fixed; z-index: 1; left: 8px; right: 8px; top: calc(env(safe-area-inset-top) + 8px); bottom: calc(76px + env(safe-area-inset-bottom)); margin: 0; }
+  body.on-chats .chats { height: 100%; }
+  .thread-head { gap: 8px; padding: 8px 10px; }
+  .thread-name b { font-size: 16px; }
+  .thread-who { display: grid; gap: 3px; }
+  .btn.back { align-self: flex-start; }
+}
 </style>
 </head>
 <body>
@@ -1983,8 +1999,8 @@ function threadView(c, messages) {
   const tags = h('div', { class: 'thread-tags' }, h('button', { class: `tagpill ${cur ? `tg${tagColor(cur)}` : 'add'}`, type: 'button', 'data-key': 'chat-tag', 'aria-haspopup': 'menu', 'aria-label': `Тег: ${cur ?? 'нет'}. Изменить`, onclick: e => pickChatTag(c, e.currentTarget) }, cur ?? '+ тег', h('span', { class: 'caret', 'aria-hidden': 'true' }, ' ▾')));
   return h('div', { class: 'thread' },
     h('div', { class: 'thread-head' }, h('button', { class: 'btn back', type: 'button', 'aria-label': 'К списку', onclick: () => { chatsUi.active = null; chatsUi.thread = null; drawChats(); } }, '←'),
-      h('div', { class: 'thread-who' }, h('b', {}, c.name), h('span', { class: 'hint' }, c.username ? `@${c.username}` : null),
-        h('span', { class: 'route' }, h('span', { class: `acc ${accountColor(c.account)}` }, c.account_name)), tags)),
+      h('div', { class: 'thread-who' }, h('div', { class: 'thread-name' }, h('b', {}, c.name), c.username ? h('span', { class: 'hint' }, `@${c.username}`) : null),
+        h('div', { class: 'thread-meta' }, h('span', { class: `acc ${accountColor(c.account)}` }, c.account_name), tags))),
     msgs, h('div', { class: 'composer' }, ta, btn));
 }
 function pickChatTag(c, anchor) {
