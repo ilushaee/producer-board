@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="43daaac2e90e">
+<meta name="build" content="8501dc77194a">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -687,6 +687,24 @@ button.tagpill { cursor: pointer; }
   .btn.back { display: inline-flex; }
 }
 body.on-chats .fab { display: none; }
+
+.bubble.pending { opacity: .6; }
+/* Диалоги на телефоне: на весь экран между верхом и нижним меню, поле ответа всегда видно. */
+@media (max-width: 760px) {
+  body.on-chats main { padding: 8px 8px 0; }
+  .chats-page { margin: 0; }
+  .chats { gap: 0; height: calc(100dvh - 92px - env(safe-area-inset-bottom) - env(safe-area-inset-top)); min-height: 0; }
+  .chat-list, .thread { border-radius: 16px; }
+  .chat-filters .btn.pick { flex: 1 1 0; }
+  .chat-row { padding: 12px; }
+  .thread-head { padding: 8px 10px; }
+  .thread-who b { font-size: 16px; overflow-wrap: anywhere; }
+  .thread-msgs { padding: 10px; }
+  .bubble { max-width: 88%; }
+  .composer { padding: 8px; padding-bottom: max(8px, env(safe-area-inset-bottom)); }
+  .composer textarea { min-height: 42px; }
+  .composer .btn { min-height: 42px; }
+}
 </style>
 </head>
 <body>
@@ -1852,25 +1870,33 @@ function setDates(kind, id, dates, verb = 'Теперь') {
 const pageProject = () => Number(here().match(/^#\/p\/(\d+)$/)?.[1]) || null;
 const CHATS = () => REMOTE && !!state?.telegram?.relay && !!state?.telegram?.bot;
 const CHAT_TAGS = ['Лид', 'Горячий', 'Клиент', 'Ждёт ответа', 'Не целевой'];
-const chatsUi = { list: null, accounts: [], tags: [], account: '', tag: '', active: null, thread: null, draft: {}, error: null, timer: null };
+const chatsUi = { list: null, accounts: [], tags: [], account: '', tag: '', active: null, thread: null, draft: {}, error: null, timer: null, v: '', tv: '', busy: false };
 const chatTime = iso => {
   if (!iso) return '';
   const d = new Date(iso), now = new Date();
   return d.toDateString() === now.toDateString() ? d.toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }) : new Intl.DateTimeFormat('ru-RU', { day: 'numeric', month: 'short' }).format(d);
 };
 const accountColor = id => `p${Math.max(0, chatsUi.accounts.findIndex(a => a.id === id)) % 6 + 1}`;
-async function loadChats() {
+async function loadChats(force = false) {
+  if (chatsUi.busy) return;
+  chatsUi.busy = true;
+  let changed = false;
   try {
-    const r = await api('GET', '/api/chats');
-    chatsUi.list = r.chats; chatsUi.accounts = r.accounts; chatsUi.tags = r.tags; chatsUi.error = null;
-    if (chatsUi.active) chatsUi.thread = await api('GET', `/api/chats/${chatsUi.active}`);
-  } catch (e) { chatsUi.error = e.message; }
-  drawChats();
+    const [list, thread] = await Promise.all([
+      api('GET', `/api/chats${!force && chatsUi.v ? `?v=${chatsUi.v}` : ''}`),
+      chatsUi.active ? api('GET', `/api/chats/${chatsUi.active}${!force && chatsUi.tv ? `?v=${chatsUi.tv}` : ''}`) : null,
+    ]);
+    if (!list.same) { chatsUi.list = list.chats; chatsUi.accounts = list.accounts; chatsUi.tags = list.tags; chatsUi.v = list.v; changed = true; }
+    if (thread && !thread.same) { chatsUi.thread = thread; chatsUi.tv = thread.v; changed = true; }
+    if (chatsUi.error) { chatsUi.error = null; changed = true; }
+  } catch (e) { chatsUi.error = e.message; changed = true; }
+  chatsUi.busy = false;
+  if (changed || force) drawChats();
 }
 function chats() {
   if (!chatsUi.list && !chatsUi.error) loadChats();
   clearInterval(chatsUi.timer);
-  chatsUi.timer = setInterval(() => { if (!here().startsWith('#/chats')) { clearInterval(chatsUi.timer); return; } if (document.visibilityState === 'visible' && !$('#dialog')?.open) loadChats(); }, 15000);
+  chatsUi.timer = setInterval(() => { if (!here().startsWith('#/chats')) { clearInterval(chatsUi.timer); return; } if (document.visibilityState === 'visible' && !$('#dialog')?.open) loadChats(); }, 6000);
   return [h('div', { class: 'chats-page' }, h('div', { class: 'chats', id: 'chats-root' }))].map(el => { queueMicrotask(drawChats); return el; });
 }
 function drawChats() {
@@ -1900,9 +1926,10 @@ function drawChats() {
 }
 async function openChat(id) {
   chatsUi.active = id;
-  chatsUi.thread = null;
+  chatsUi.thread = null; chatsUi.tv = '';
+  chatsUi.list = chatsUi.list.map(c => (c.id === id ? { ...c, unread: 0 } : c)); // счётчик гасим сразу, не дожидаясь таблицы
   drawChats();
-  try { chatsUi.thread = await api('GET', `/api/chats/${id}`); chatsUi.list = chatsUi.list.map(c => (c.id === id ? { ...c, unread: 0 } : c)); } catch (e) { chatsUi.error = e.message; }
+  try { const t = await api('GET', `/api/chats/${id}`); if (chatsUi.active === id) { chatsUi.thread = t; chatsUi.tv = t.v; } } catch (e) { chatsUi.error = e.message; }
   drawChats();
   const box = $('.thread-msgs'); if (box) box.scrollTop = box.scrollHeight;
 }
@@ -1912,12 +1939,13 @@ function threadView(c, messages) {
   const body = messages.flatMap(m => {
     const d = day(m.at), out = [];
     if (d !== last) { last = d; out.push(h('div', { class: 'day-sep' }, d)); }
-    out.push(h('div', { class: `bubble ${m.dir}` }, h('div', {}, m.text), h('span', { class: 'bt' }, [m.dir === 'out' && m.who ? `${m.who} · ` : '', new Date(m.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })].join(''))));
+    out.push(h('div', { class: `bubble ${m.dir}${m.pending ? ' pending' : ''}` }, h('div', {}, m.text), h('span', { class: 'bt' }, m.pending ? 'отправляется…' : [m.dir === 'out' && m.who ? `${m.who} · ` : '', new Date(m.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })].join(''))));
     return out;
   });
   const msgs = h('div', { class: 'thread-msgs' }, body.length ? body : h('p', { class: 'hint pad' }, 'Сообщений пока нет'));
-  setTimeout(() => { if (!msgs.dataset.touched) msgs.scrollTop = msgs.scrollHeight; });
-  msgs.addEventListener('scroll', () => { msgs.dataset.touched = msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight > 80 ? '1' : ''; });
+  msgs.scrollTop = chatsUi.keep?.id === c.id ? chatsUi.keep.top : 1e9;
+  setTimeout(() => { if (chatsUi.keep?.id !== c.id || chatsUi.keep.bottom) msgs.scrollTop = msgs.scrollHeight; });
+  msgs.addEventListener('scroll', () => { chatsUi.keep = { id: c.id, top: msgs.scrollTop, bottom: msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 60 }; });
   const ta = h('textarea', { rows: 2, placeholder: `Ответить от имени «${c.account_name}»`, 'aria-label': 'Ответ', maxlength: 4000,
     oninput: e => { chatsUi.draft[c.id] = e.target.value; },
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && MOUSE && !e.isComposing) { e.preventDefault(); sendChat(c, ta, btn); } } });
@@ -1948,21 +1976,31 @@ async function setChatTags(c, tags) {
 async function sendChat(c, ta, btn) {
   const text = ta.value.trim();
   if (!text) return;
-  btn.disabled = true;
+  const relay = state?.assistant?.relay;
+  if (!relay) { toast('Ответы идут через Cloudflare, а он не подключён'); return; }
+  const mine = { dir: 'out', who: 'CRM', text, at: new Date().toISOString(), pending: true };
+  chatsUi.thread.messages.push(mine);
+  delete chatsUi.draft[c.id];
+  chatsUi.keep = { id: c.id, top: 0, bottom: true };
+  drawChats();
+  $('.composer textarea')?.focus({ preventScroll: true });
+  const fail = msg => {
+    chatsUi.thread.messages = chatsUi.thread.messages.filter(m => m !== mine);
+    chatsUi.draft[c.id] = text;
+    drawChats();
+    toast(msg);
+  };
   try {
-    const relay = state?.assistant?.relay;
-    if (!relay) throw new Error('Ответы идут через Cloudflare, а он не подключён');
     let r;
-    try { r = await fetch(`${relay}/reply`, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ backend, id: c.id, text, who: 'CRM' }) }); }
+    try { r = await fetch(`${relay}/reply`, { method: 'POST', credentials: 'omit', referrerPolicy: 'no-referrer', headers: { 'Content-Type': 'text/plain;charset=utf-8' }, body: JSON.stringify({ backend, id: c.id, conn: c.account, chat: c.tg, text, who: 'CRM' }) }); }
     catch (e) { throw new Error('Нет связи с Cloudflare'); }
     const v = await r.json().catch(() => null);
     if (!v) throw new Error('Cloudflare не ответил. Попробуй ещё раз');
     if (v.status !== 200) throw new Error(v.body?.error || 'Не отправилось');
-    delete chatsUi.draft[c.id];
-    ta.value = '';
-    await loadChats();
-    const box = $('.thread-msgs'); if (box) box.scrollTop = box.scrollHeight;
-  } catch (e) { toast(e.message); } finally { btn.disabled = false; }
+    mine.pending = false;
+    drawChats();
+    setTimeout(() => loadChats(true), 2500);
+  } catch (e) { fail(e.message); }
 }
 function settings() {
   const test = state.daily.some(d => d.is_test) || state.tasks.some(t => t.is_test);
