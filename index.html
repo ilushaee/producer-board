@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="4125646677bd">
+<meta name="build" content="514ce369fa17">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -874,13 +874,10 @@ body.on-chats .fab { display: none; }
 @media (prefers-reduced-motion: reduce) { .sk, .sk-line, .sk-bubble { animation: none; } }
 .bubble.sk-bubble, .bubble.out.sk-bubble { background: linear-gradient(100deg, rgba(255, 255, 255, .06) 30%, rgba(255, 255, 255, .16) 50%, rgba(255, 255, 255, .06) 70%) 120% 0 / 220% 100%; padding: 0; }
 
-/* Комментарии команды к лиду. */
-.bubble.note { align-self: stretch; width: auto; max-width: none; margin: 6px 0; border-radius: 12px; border-left: 3px solid #ffd166; background: rgba(255, 209, 102, .13); color: var(--ink); }
-.bubble.note .note-who { display: block; margin-bottom: 2px; color: #ffd166; font-size: 12.5px; }
-.composer .mode { flex: none; width: 40px; height: 40px; border: 0; border-radius: 50%; background: rgba(255, 255, 255, .07); font-size: 18px; cursor: pointer; opacity: .7; }
-.composer .mode.on { background: rgba(255, 209, 102, .25); opacity: 1; }
-.composer.note textarea { border-color: #ffd166; background: rgba(255, 209, 102, .08); }
-.composer.note .send { background: #e8b730; color: #17121f; }
+/* Комментарий к лиду в шапке диалога: до двух коротких строк, остальное — в окне. */
+.lead-comment { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; max-width: 26ch; padding: 2px 10px; border: 1px solid rgba(255, 209, 102, .5); border-radius: 10px; background: rgba(255, 209, 102, .1); color: var(--ink); font: inherit; font-size: 12.5px; line-height: 1.3; text-align: left; cursor: pointer; overflow-wrap: anywhere; }
+.lead-comment.empty { border-style: dashed; border-color: var(--line); background: none; color: var(--ink-2); }
+.lead-row { align-items: center; }
 </style>
 </head>
 <body>
@@ -2053,7 +2050,6 @@ const LEAD_STATUS = { new: 'Новый', work: 'В работе', zoom: 'Наз�
 const chatsUi = { view: ['chats', 'leads', 'accounts'].includes(load('chats-view')) ? load('chats-view') : 'chats', owner: '', list: null, accounts: [], tags: [], account: '', tag: '', active: null, thread: null, draft: {}, error: null, timer: null, v: '', tv: '', busy: false };
 const readJson = k => { try { return JSON.parse(load(k) || 'null'); } catch { return null; } };
 chatsUi.cache = readJson('chat-cache') || {};
-chatsUi.noteMode = {};
 const saved = readJson('chat-list');
 if (saved?.chats) { chatsUi.list = saved.chats; chatsUi.accounts = saved.accounts ?? []; chatsUi.tags = saved.tags ?? []; }
 function cacheThread(t) {
@@ -2161,7 +2157,6 @@ function threadView(c, messages) {
     const d = day(m.at), out = [];
     if (d !== last) { last = d; out.push(h('div', { class: 'day-sep' }, d)); }
     const next = messages[i + 1], tail = !next || next.dir !== m.dir || day(next.at) !== d, first = i === 0 || messages[i - 1].dir !== m.dir || day(messages[i - 1].at) !== d;
-    if (m.dir === 'note') { out.push(h('div', { class: `bubble note${m.pending ? ' pending' : ''}` }, h('b', { class: 'note-who' }, `📝 ${m.who || 'Комментарий'} · ${new Date(m.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' })}`), h('span', { class: 'bm' }, m.text))); return out; }
     out.push(h('div', { class: `bubble ${m.dir}${m.pending ? ' pending' : ''}${tail ? ' tail' : ''}${first ? ' first' : ''}` }, h('span', { class: 'bm' }, m.text), h('span', { class: 'bt' }, m.pending ? '…' : new Date(m.at).toLocaleTimeString('ru-RU', { hour: '2-digit', minute: '2-digit' }))));
     return out;
   });
@@ -2169,18 +2164,16 @@ function threadView(c, messages) {
   msgs.scrollTop = chatsUi.keep?.id === c.id ? chatsUi.keep.top : 1e9;
   setTimeout(() => { if (chatsUi.keep?.id !== c.id || chatsUi.keep.bottom) msgs.scrollTop = msgs.scrollHeight; });
   msgs.addEventListener('scroll', () => { chatsUi.keep = { id: c.id, top: msgs.scrollTop, bottom: msgs.scrollHeight - msgs.scrollTop - msgs.clientHeight < 60 }; });
-  const grow = () => { ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`; };
-  const manual = c.account === 'manual', isNote = () => manual || !!chatsUi.noteMode[c.id];
-  const ta = h('textarea', { rows: 1, placeholder: isNote() ? 'Комментарий для команды' : 'Сообщение', 'aria-label': 'Ответ', maxlength: 4000,
+  const grow = () => { if (!ta.value) { ta.style.height = ''; return; } ta.style.height = 'auto'; ta.style.height = `${Math.min(ta.scrollHeight, 140)}px`; };
+  const ta = h('textarea', { rows: 1, placeholder: 'Сообщение', 'aria-label': 'Ответ', maxlength: 4000,
     oninput: e => { chatsUi.draft[c.id] = e.target.value; grow(); },
     onkeydown: e => {
-      if (e.key === 'Enter' && !e.shiftKey && MOUSE && !e.isComposing) { e.preventDefault(); (isNote() ? sendNote : sendChat)(c, ta, btn); }
+      if (e.key === 'Enter' && !e.shiftKey && MOUSE && !e.isComposing) { e.preventDefault(); sendChat(c, ta, btn); }
       if (e.key === 'Escape' && MOUSE) { chatsUi.active = null; chatsUi.thread = null; drawChats(); }
     } });
   ta.value = chatsUi.draft[c.id] ?? '';
   requestAnimationFrame(grow);
-  const btn = h('button', { class: 'send', type: 'button', 'data-key': 'chat-send', 'aria-label': 'Отправить', onclick: () => (isNote() ? sendNote : sendChat)(c, ta, btn) }, '➤');
-  const mode = manual ? null : h('button', { class: `mode${isNote() ? ' on' : ''}`, type: 'button', 'data-key': 'chat-mode', 'aria-pressed': String(isNote()), 'aria-label': 'Комментарий для команды вместо сообщения', title: 'Комментарий для команды: собеседник его не увидит', onclick: () => { chatsUi.noteMode[c.id] = !chatsUi.noteMode[c.id]; drawChats(); $('.composer textarea')?.focus({ preventScroll: true }); } }, '📝');
+  const btn = h('button', { class: 'send', type: 'button', 'data-key': 'chat-send', 'aria-label': 'Отправить', onclick: () => sendChat(c, ta, btn) }, '➤');
   const cur = tagOf(c);
   const tags = h('div', { class: 'thread-tags' }, h('button', { class: `tagpill ${cur ? `tg${tagColor(cur)}` : 'add'}`, type: 'button', 'data-key': 'chat-tag', 'aria-haspopup': 'menu', 'aria-label': `Тег: ${cur ?? 'нет'}. Изменить`, onclick: e => pickChatTag(c, e.currentTarget) }, cur ?? '+ тег', h('span', { class: 'caret', 'aria-hidden': 'true' }, ' ▾')));
   return h('div', { class: 'thread' },
@@ -2188,7 +2181,7 @@ function threadView(c, messages) {
       avatar(c.name, ' big', c.tg),
       h('div', { class: 'thread-who' }, h('div', { class: 'thread-name' }, h('b', {}, c.name), c.username ? h('span', { class: 'hint' }, `@${c.username}`) : null),
         h('div', { class: 'thread-meta' }, h('span', { class: `acc ${accountColor(c.account)}` }, c.account_name))), tags),
-    leadRow(c), msgs, h('div', { class: `composer${isNote() ? ' note' : ''}` }, mode, ta, btn));
+    leadRow(c), msgs, h('div', { class: 'composer' }, ta, btn));
 }
 const statusChipEl = (c, extra = '') => h('button', { class: `leadchip st-${c.status}${extra}`, type: 'button', 'aria-haspopup': 'menu', 'data-key': `st-${c.id}`, 'aria-label': `Этап: ${LEAD_STATUS[c.status]}. Изменить`,
   onclick: e => { e.stopPropagation(); pickMenu(e.currentTarget, `st-${c.id}`, 'Этап лида', Object.entries(LEAD_STATUS).map(([k, label]) => ({ value: k, label, dot: k })), c.status, v => setLead(c, { status: v })); } },
@@ -2196,7 +2189,25 @@ const statusChipEl = (c, extra = '') => h('button', { class: `leadchip st-${c.st
 const ownerChipEl = (c, extra = '') => h('button', { class: `leadchip owner${c.owner ? '' : ' empty'}${extra}`, type: 'button', 'aria-haspopup': 'menu', 'data-key': `ow-${c.id}`, 'aria-label': `Ответственный: ${c.owner ?? 'не назначен'}. Изменить`,
   onclick: e => { e.stopPropagation(); pickMenu(e.currentTarget, `ow-${c.id}`, 'Ответственный', peopleOptions().map(([v, label]) => ({ value: v, label })), c.owner ?? '', v => setLead(c, { owner: v })); } },
   c.owner ?? 'кто ведёт?', h('span', { class: 'caret', 'aria-hidden': 'true' }, ' ▾'));
-function leadRow(c) { return h('div', { class: 'lead-row' }, statusChipEl(c), ownerChipEl(c)); }
+function leadRow(c) { return h('div', { class: 'lead-row' }, statusChipEl(c), ownerChipEl(c), commentChip(c)); }
+const commentChip = c => h('button', { class: `lead-comment${c.comment ? '' : ' empty'}`, type: 'button', 'data-key': `cm-${c.id}`, title: c.comment || 'Добавить комментарий', 'aria-label': c.comment ? `Комментарий: ${c.comment}. Открыть` : 'Добавить комментарий', onclick: e => { e.stopPropagation(); commentDialog(c); } },
+  c.comment || '+ комментарий');
+function commentDialog(c) {
+  const dlg = $('#dialog');
+  dlg.classList.remove('roomy');
+  const ta = h('textarea', { class: 'field note-line', rows: 7, maxlength: 1000, placeholder: 'Например: просила скидку, перезвонить в пятницу', 'aria-label': 'Комментарий' });
+  ta.value = c.comment || '';
+  const done = patch => { dlg.close(); setLead(c, patch); };
+  const form = h('form', { onsubmit: e => { e.preventDefault(); done({ comment: ta.value.trim() }); } },
+    h('div', { class: 'dlg-head' }, h('h2', { id: 'dialog-title' }, `Комментарий · ${c.name}`), h('button', { class: 'x', type: 'button', 'aria-label': 'Закрыть', onclick: () => dlg.close() }, '×')),
+    h('label', {}, 'Виден всей команде, собеседнику не уходит', ta),
+    h('div', { class: 'row' }, c.comment ? h('button', { class: 'btn danger', type: 'button', onclick: () => done({ comment: '' }) }, 'Удалить') : null, h('span', { class: 'grow' }),
+      h('button', { class: 'btn', type: 'button', onclick: () => dlg.close() }, 'Отмена'), h('button', { class: 'btn main' }, 'Сохранить')));
+  dlg.setAttribute('aria-labelledby', 'dialog-title');
+  dlg.replaceChildren(form);
+  dlg.showModal();
+  ta.focus();
+}
 async function setLead(c, patch) {
   Object.assign(c, patch);
   const inList = chatsUi.list?.find(x => x.id === c.id); if (inList && inList !== c) Object.assign(inList, patch);
@@ -2261,22 +2272,6 @@ async function setChatTags(c, tags) {
     await api('PATCH', `/api/chats/${c.id}`, { tags });
     await loadChats();
   } catch (e) { toast(e.message); }
-}
-const meName = () => { const n = load('me-name'); return state.people.some(p => p.name === n) ? n : null; };
-async function sendNote(c, ta, btn) {
-  const text = ta.value.trim();
-  if (!text) return;
-  const who = meName();
-  if (!who) { pickMenu(btn, 'me-name', 'Кто пишет комментарии?', state.people.map(p => ({ value: p.name, label: p.name })), '', v => { store('me-name', v); sendNote(c, ta, btn); }); return; }
-  const mine = { dir: 'note', who, text, at: new Date().toISOString(), pending: true };
-  chatsUi.thread.messages.push(mine);
-  delete chatsUi.draft[c.id];
-  ta.value = ''; ta.style.height = 'auto';
-  chatsUi.keep = { id: c.id, top: 0, bottom: true };
-  drawChats();
-  $('.composer textarea')?.focus({ preventScroll: true });
-  try { await api('POST', `/api/chats/${c.id}`, { note: text, who }); mine.pending = false; drawChats(); loadChats(true); }
-  catch (e) { chatsUi.thread.messages = chatsUi.thread.messages.filter(m => m !== mine); chatsUi.draft[c.id] = text; drawChats(); toast(e.message); }
 }
 async function sendChat(c, ta, btn) {
   const text = ta.value.trim();
