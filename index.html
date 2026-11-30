@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="410b73772cfc">
+<meta name="build" content="73844eab8e46">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -855,6 +855,10 @@ body.on-chats .fab { display: none; }
 .chat-last { align-items: flex-start; }
 .chat-last span { white-space: normal; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 2; line-clamp: 2; overflow: hidden; text-overflow: clip; overflow-wrap: anywhere; line-height: 1.3; }
 .chat-last .unread { align-self: center; }
+
+/* Пузырь по ширине текста, а не на всю строку. */
+.bubble { width: fit-content; align-self: flex-start; }
+.bubble.out { align-self: flex-end; }
 </style>
 </head>
 <body>
