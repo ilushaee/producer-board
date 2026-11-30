@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="6c9ed3a8c46a">
+<meta name="build" content="6ed1c4bfc5dc">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -799,6 +799,13 @@ body.on-chats .fab { display: none; }
   .lead-board { grid-auto-columns: 82%; }
   .accounts { padding: 12px; }
   body.on-chats .thread-head { }
+}
+
+/* Компьютер: страница диалогов занимает ровно экран и сама не листается, листаются только списки внутри. */
+@media (min-width: 761px) {
+  html:has(body.on-chats), body.on-chats { overflow: hidden; height: 100dvh; }
+  body.on-chats main { padding: 22px 22px 0 0; }
+  body.on-chats .chats-page { margin-top: 0; height: calc(100dvh - 48px - 22px - 22px); min-height: 0; }
 }
 </style>
 </head>
