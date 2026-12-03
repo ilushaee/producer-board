@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="fd342f18d31b">
+<meta name="build" content="358330b8cdbb">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -907,6 +907,11 @@ body.on-chats .fab { display: none; }
   .content-picks .btn.pick { padding: 0 6px; justify-content: center; }
   .content-picks .btn.pick:not(.set) b, .content-picks .btn.pick.set .pick-label { display: none; }
 }
+
+/* Диалоги: список и переписка ходят только вверх-вниз, вбок пальцем не отводятся (айфон иначе даёт увести). */
+.chats:not(.single) { touch-action: pan-y pinch-zoom; overflow: hidden; }
+.chat-list, .thread, .thread-msgs { min-width: 0; max-width: 100%; }
+.chat-list, .thread-msgs, .chats.single { overflow-x: hidden; overscroll-behavior: contain; }
 </style>
 </head>
 <body>
