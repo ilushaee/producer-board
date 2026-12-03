@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="0622bc7dfc0e">
+<meta name="build" content="537f96fb4a4b">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -924,6 +924,11 @@ body.on-chats .fab { display: none; }
     radial-gradient(50% 60% at 75% 95%, #2c5f86 0, transparent 70%), #2b2a6b; }
   body.on-chats .chats-page { top: calc(env(safe-area-inset-top) + 18px); }
 }
+
+/* Лиды: карточка всегда шириной с колонку, длинный текст переносится внутри, а не уезжает за край. */
+.lead-col, .lead-card, .lead-card > *, .lead-top b { min-width: 0; }
+.lead-col-body { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
+.lead-card { grid-template-columns: minmax(0, 1fr); }
 </style>
 </head>
 <body>
