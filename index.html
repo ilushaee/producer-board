@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="f604fa5b04d4">
+<meta name="build" content="0751e6ba8278">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -1134,8 +1134,8 @@ function toast(msg, action) {
   toastTimer = setTimeout(() => { $('#toast').replaceChildren(); }, action ? 12000 : 3500);
 }
 async function attempt(fn) { try { await fn(); } catch (e) { toast(e.message); } }
-
-const isLate = t => t.status !== 'done' && t.due && t.due < today();
+const deadline = t => t.due || t.start;
+const isLate = t => t.status !== 'done' && !!deadline(t) && deadline(t) < today();
 const projectName = id => state.projects.find(p => p.id === id)?.name ?? 'Без проекта';
 const fnOf = t => state.functions.find(f => f.id === t.function_id);
 const departments = () => [...new Set(state.functions.map(f => f.dept))];
