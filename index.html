@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="0751e6ba8278">
+<meta name="build" content="fd342f18d31b">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -892,6 +892,21 @@ body.on-chats .fab { display: none; }
   .kcard .when { font-size: 11px; }
   .kcard .t { font-size: 14px; }
 }
+
+/* Контент-план */
+.linkish { padding: 0; border: 0; background: none; color: inherit; cursor: pointer; text-decoration: underline; text-underline-offset: 3px; }
+.linkish.bad { color: var(--bad); }
+.format-tag { display: inline-block; padding: 1px 8px; border: 1px solid var(--line); border-radius: 999px; }
+/* Телефон: в нижнем меню пять разделов — делят ширину поровну. */
+@media (max-width: 760px) {
+  #nav { grid-auto-columns: minmax(0, 1fr); gap: 2px; }
+  #nav a { width: auto; min-width: 0; font-size: 11px; }
+}
+/* Три фильтра контента на телефоне: пока не выбрано — название, выбрано — значение. */
+@media (max-width: 700px) {
+  .content-picks .btn.pick { padding: 0 6px; justify-content: center; }
+  .content-picks .btn.pick:not(.set) b, .content-picks .btn.pick.set .pick-label { display: none; }
+}
 </style>
 </head>
 <body>
@@ -989,6 +1004,7 @@ const svg = (d, w = 18) => `<svg viewBox="0 0 24 24" width="${w}" height="${w}" 
 const ICONS = {
   home: svg('<path d="m4 11 8-7 8 7v8a1 1 0 0 1-1 1h-4v-6H9v6H5a1 1 0 0 1-1-1z"/>', 20),
   tasks: svg('<path d="m3 13 4 4L15 8M12 16l1 1 8-9"/>', 20),
+  content: svg('<rect x="3.5" y="5" width="17" height="14" rx="3"/><path d="m10 9 5 3-5 3z"/>', 20),
   settings: svg('<path d="M4 7h9M19 7h1M4 17h1M11 17h9"/><circle cx="16" cy="7" r="2.6"/><circle cx="8" cy="17" r="2.6"/>', 20),
   person: svg('<circle cx="12" cy="8" r="3.5"/><path d="M5 20c.6-4 3.4-6 7-6s6.4 2 7 6"/>', 20),
   date: svg('<rect x="4" y="5.5" width="16" height="15" rx="3"/><path d="M4 10.5h16M8.5 3v4M15.5 3v4"/>', 15),
@@ -1207,13 +1223,13 @@ function projectCard(p, sum) {
 function project(id) {
   const p = state.projects.find(x => x.id === id);
   if (!p) return [h('div', { class: 'blank' }, 'Такого проекта нет. ', h('a', { href: '#/' }, 'На главную'))];
-  if (filterOwner !== id) { filters.project = newFilter(); filterOwner = id; projectTab = 'tasks'; }
+  if (filterOwner !== id) { filters.project = newFilter(); contentFilters.project = newContentFilter(); filterOwner = id; projectTab = 'tasks'; }
   const picker = monthSelect();
   const sum = revenue(id);
   const list = state.tasks.filter(t => t.project_id === id);
-  const tabs = [['tasks', 'Задачи'], ...(STAGES ? [['stages', 'Этапы']] : []), ...(p.sheet ? [['leads', 'Лиды']] : []), ...(p.sheet && state.me.money ? [['money', 'Деньги']] : []), ...(SHEETS && state.me.money ? [['decomp', 'Декомпозиция']] : [])];
+  const tabs = [['tasks', 'Задачи'], ...(HAS_CONTENT() ? [['content', 'Контент-план']] : []), ...(STAGES ? [['stages', 'Этапы']] : []), ...(p.sheet ? [['leads', 'Лиды']] : []), ...(p.sheet && state.me.money ? [['money', 'Деньги']] : []), ...(SHEETS && state.me.money ? [['decomp', 'Декомпозиция']] : [])];
   if (!tabs.some(([k]) => k === projectTab)) projectTab = 'tasks';
-  const body = projectTab === 'tasks' ? tasksBlock(list, filters.project, id) : projectTab === 'stages' && STAGES ? stagesBlock(p) : projectTab === 'decomp' ? decompBlock(p) : sheetPart(p, projectTab);
+  const body = projectTab === 'tasks' ? tasksBlock(list, filters.project, id) : projectTab === 'content' ? contentBlock(state.content.filter(c => c.project_id === id), contentFilters.project, id) : projectTab === 'stages' && STAGES ? stagesBlock(p) : projectTab === 'decomp' ? decompBlock(p) : sheetPart(p, projectTab);
   return [
     hero({
       crumbs: [h('a', { href: '#/' }, 'Проекты'), ` / ${p.name}`], title: p.name, side: p.niche ?? null,
@@ -1752,15 +1768,15 @@ function repeatField(t) {
 }
 const linksIn = text => [...new Set((String(text ?? '').match(/https?:\/\/[^\s<>"«»]+/gi) || []).map(u => u.replace(/[.,;:!?)\]]+$/, '')))];
 const shortUrl = u => { try { const x = new URL(u); const rest = (x.pathname + x.search).replace(/\/$/, ''); return x.host.replace(/^www\./, '') + (rest.length > 28 ? `${rest.slice(0, 27)}…` : rest); } catch { return u; } };
-function noteField(v) {
+function noteField(v, label = 'Описание', placeholder = 'Подробности или ссылка') {
   const list = h('div', { class: 'links' });
   const draw = () => list.replaceChildren(...linksIn(area.value).map(u => h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, icon('link'), h('span', {}, shortUrl(u)))));
   const fit = () => { area.style.height = ''; area.style.height = `${Math.min(Math.max(area.scrollHeight + 2, area.offsetHeight), 180)}px`; };
-  const area = h('textarea', { class: 'field note-line', name: 'note', rows: 2, maxlength: 5000, placeholder: 'Подробности или ссылка', oninput: () => { draw(); fit(); } });
+  const area = h('textarea', { class: 'field note-line', name: 'note', rows: 2, maxlength: 5000, placeholder, oninput: () => { draw(); fit(); } });
   area.value = v ?? '';
   draw();
   requestAnimationFrame(fit);
-  return h('label', {}, 'Описание', area, list);
+  return h('label', {}, label, area, list);
 }
 function doneOnce(t) {
   background(() => { t.done = today(); }, () => api('PATCH', `/api/tasks/${t.id}`, { status: 'done' }));
@@ -1804,7 +1820,7 @@ function moveCard(id, status, before) {
   });
 }
 const TASK_CAL = {
-  kind: 'task', undated: true, addLabel: 'задачу', doneToggle: true,
+  kind: 'task', undated: true, addLabel: 'задачу', doneToggle: true, isDone: t => t.status === 'done', doneText: ['Готовые скрыты', 'Скрыть готовые', '＋ готовые', '− готовые'],
   sink: t => t.status === 'done',
   name: t => t.title,
   meta: t => [statusChip(t), personChip(t), STAGES && stageChip(t), t.repeat && '🔁', t.note && '📎'].filter(Boolean),
@@ -1820,12 +1836,12 @@ const MOUSE = matchMedia('(hover: hover) and (pointer: fine)').matches;
 let calScroll = null;
 function calendar(list, showProject, cfg = TASK_CAL) {
   calMonth ??= thisMonth();
-  const doneCount = cfg.doneToggle ? list.filter(t => t.status === 'done').length : 0;
-  if (cfg.doneToggle && hideDone) list = list.filter(t => t.status !== 'done');
+  const doneCount = cfg.doneToggle ? list.filter(cfg.isDone).length : 0;
+  if (cfg.doneToggle && hideDone) list = list.filter(t => !cfg.isDone(t));
   const doneBtn = cfg.doneToggle ? h('button', { class: `btn ghost${hideDone ? ' set' : ''}`, type: 'button', 'data-key': 'cal-done',
     onclick: () => { hideDone = !hideDone; store('cal-hide-done', hideDone ? '1' : '0'); render(); } },
-    h('span', { class: 'wide-only' }, hideDone ? `Готовые скрыты${doneCount ? ` (${doneCount})` : ''}` : 'Скрыть готовые'),
-    h('span', { class: 'narrow-only' }, hideDone ? '＋ готовые' : '− готовые')) : null;
+    h('span', { class: 'wide-only' }, hideDone ? `${cfg.doneText[0]}${doneCount ? ` (${doneCount})` : ''}` : cfg.doneText[1]),
+    h('span', { class: 'narrow-only' }, hideDone ? cfg.doneText[2] : cfg.doneText[3])) : null;
   const go = (key, label, ym, text) => h('button', { class: 'btn', type: 'button', 'data-key': key, 'aria-label': label, onclick: () => { calMonth = ym; render(); } }, text);
   const undated = cfg.undated ? list.filter(t => !range(t)) : [];
   return h('div', { class: 'calendar' },
@@ -1888,8 +1904,8 @@ function week(days, list, showProject, cfg) {
 }
 function bar(t, showProject, cls, grabbed, cfg = TASK_CAL, edges = null) {
   const name = cfg.name(t, showProject), full = cfg.info(t, name), meta = cfg.meta?.(t, showProject), foot = cfg.foot?.(t, showProject);
-  const move = cfg.kind === 'task' || state.me.owner;
-  const grips = move && edges && !t.saving && MOUSE; // на телефоне края не тянутся: палец листает календарь
+  const move = cfg.kind !== 'stage' || state.me.owner;
+  const grips = move && edges && !t.saving && MOUSE && cfg.resize !== false; // на телефоне края не тянутся: палец листает календарь
   return h('div', { class: `bar ${cfg.cls(t, showProject)} ${cls}`, title: full, 'aria-label': full, 'data-key': `${cfg.kind[0]}${t.id}`,
     ...(t.saving ? {} : { ...opens(() => cfg.open(t)), ...(move ? draggable(t, grabbed, cfg.kind) : {}) }) },
     grips && edges.l ? grip(t, cfg, 'start') : null,
@@ -2018,21 +2034,25 @@ function grip(t, cfg, side) {
     } });
 }
 function pickDays(e, day, cfg) {
-  if (e.pointerType === 'touch') { e.currentTarget.onclick = () => cfg.add(day); return; } // на телефоне палец листает, поэтому только нажатие
+  if (e.pointerType === 'touch' || cfg.resize === false) { e.currentTarget.onclick = () => cfg.add(day); return; } // на телефоне палец листает, поэтому только нажатие
   sweep(e, day, d => (d < day ? { start: d, due: day } : { start: day, due: d }), dates => cfg.add(dates.start, dates.due));
 }
 function clearTarget() { document.querySelector('.day.target')?.classList.remove('target'); }
 function moveDates({ id, grabbed, kind }, day) {
   if (kind === 'stage') { moveStage(id, grabbed, day); return; }
-  const t = state.tasks.find(x => x.id === id);
+  const t = (kind === 'content' ? state.content : state.tasks).find(x => x.id === id);
   dragged = null;
   clearTarget();
   if (!t) return;
   const dates = moveTo(t, day, grabbed);
   if (dates.start === t.start && dates.due === t.due) return;
-  setDates('task', id, dates, 'Перенёс');
+  setDates(kind, id, dates, 'Перенёс');
 }
 function setDates(kind, id, dates, verb = 'Теперь') {
+  if (kind === 'content') {
+    setContent(id, { due: dates.due }, `${verb}: ${dayText(dates.due)}`);
+    return;
+  }
   if (kind === 'stage') {
     const st = stageById(id);
     if (!st) return;
@@ -2054,6 +2074,162 @@ function setDates(kind, id, dates, verb = 'Теперь') {
     toast(`${verb}: ${datesText(dates)}`);
   });
 }
+const CONTENT_STATUS = { idea: 'Идея', script: 'Сценарий', shoot: 'Съёмка', edit: 'Монтаж', ready: 'Готово к выходу', posted: 'Опубликовано' };
+const CONTENT_HINT = { idea: 'Все идеи складываем сюда.', script: 'Пишется текст или сценарий.', shoot: 'Снимаем.', edit: 'Монтируем и оформляем.', ready: 'Ждёт своей даты.', posted: 'Уже вышло.' };
+const FORMATS = ['Reels', 'Сторис', 'Пост', 'Карусель', 'Видео', 'Эфир'];
+const HAS_CONTENT = () => Array.isArray(state?.content);
+const contentLate = c => c.status !== 'posted' && !!c.due && c.due < today();
+const newContentFilter = () => ({ project: new Set(), person: new Set(), format: new Set(), status: new Set() });
+const contentFilters = { content: newContentFilter(), project: newContentFilter() };
+let contentView = load('content-view') === 'board' ? 'board' : 'calendar';
+const contentMatches = (c, f) =>
+  (!f.project.size || f.project.has(String(c.project_id ?? 'none'))) &&
+  (!f.person.size || f.person.has(c.person ?? 'none')) &&
+  (!f.format.size || f.format.has(c.format ?? 'none')) &&
+  (!f.status.size || f.status.has(c.status) || (f.status.has('late') && contentLate(c)));
+const formats = () => [...new Set([...FORMATS, ...state.content.map(c => c.format).filter(Boolean)])];
+
+function contentPage() {
+  const late = state.content.filter(contentLate).length;
+  return [
+    hero({ title: 'Контент', strip: [
+      meta('В работе', h('b', { class: 'big' }, String(state.content.filter(c => c.status !== 'posted').length))),
+      meta('Просрочено', lateContent(late, 'content'))] }),
+    ...contentBlock(state.content, contentFilters.content, null),
+  ];
+}
+function lateContent(n, owner) {
+  return h('button', { class: n ? 'linkish bad big' : 'linkish big', type: 'button', 'data-key': 'content-late', onclick: () => {
+    const f = contentFilters[owner] = newContentFilter();
+    f.status.add('late');
+    render();
+  } }, String(n));
+}
+function contentBlock(list, filter, projectId) {
+  const only = projectId ?? (filter.project.size === 1 ? Number([...filter.project][0]) || null : null);
+  const add = preset => contentDialog(null, { project_id: only, ...preset });
+  const shown = list.filter(c => contentMatches(c, filter));
+  const tab = (v, name, ico) => h('button', { type: 'button', 'aria-pressed': String(contentView === v), 'data-key': `cview-${v}`, onclick: () => { contentView = v; store('content-view', v); render(); } }, icon(ico), name);
+  const bar = h('div', { class: 'tasks-bar' }, h('div', { class: 'toolbar' },
+    h('div', { class: 'switch', role: 'group', 'aria-label': 'Вид' }, tab('calendar', 'Календарь', 'date'), tab('board', 'Доска', 'board')),
+    h('div', { class: 'picks content-picks' },
+      projectId === null ? pickFilter(filter, 'project', 'Проект', 'все', [...state.projects.map(p => ({ value: String(p.id), label: p.name, color: projectColor(p.id) })), { value: 'none', label: 'Без проекта' }]) : null,
+      pickFilter(filter, 'format', 'Формат', 'все', [...formats().map(x => ({ value: x, label: x })), { value: 'none', label: 'Не указан' }]),
+      state.people.length ? pickFilter(filter, 'person', 'Кто', 'все', [...state.people.map(p => ({ value: p.name, label: p.name })), { value: 'none', label: 'Не назначено' }]) : null),
+    h('span', { class: 'grow' }),
+    h('span', { class: 'n-tasks' }, plural(shown.length, 'единица', 'единицы', 'единиц')),
+    h('button', { class: 'btn main add-btn', type: 'button', 'data-key': 'add-content', 'aria-label': 'Добавить контент', onclick: () => add() }, icon('plus'), h('span', { class: 'wide-only' }, 'Контент'))));
+  barSize ??= new ResizeObserver(([e]) => document.documentElement.style.setProperty('--tasks-bar', `${Math.round(e.target.offsetHeight)}px`));
+  barSize.disconnect();
+  barSize.observe(bar);
+  return [
+    h('div', { class: 'pin-ph' }),
+    bar,
+    filter.status.has('late') ? h('div', { class: 'chips summary' }, h('button', { class: 'chip', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Убрать отбор: просрочено', onclick: () => { filter.status.clear(); render(); } }, 'Просрочено', h('span', { 'aria-hidden': 'true' }, ' ×'))) : null,
+    h('div', { class: 'results' }, contentView === 'calendar' ? calendar(shown, projectId === null, contentCal(add)) : contentBoard(shown, projectId === null, add)),
+  ].filter(Boolean);
+}
+function contentBoard(list, showProject, add) {
+  return h('div', { class: 'board' }, Object.entries(CONTENT_STATUS).map(([status, name]) => {
+    const items = list.filter(c => c.status === status);
+    const cards = h('div', { class: 'cards-list' }, items.map(c => contentCard(c, showProject)));
+    const col = h('section', { class: 'col', 'aria-label': `${name}: ${items.length}`,
+      ondragenter: accept,
+      ondragover: e => { if (!dragged) return; e.preventDefault(); e.dataTransfer.dropEffect = 'move'; showGap(cards, e.clientY); },
+      ondragleave: e => { if (!col.contains(e.relatedTarget)) clearGap(); },
+      ondrop: e => {
+        if (!dragged) return;
+        e.preventDefault();
+        const next = nextCard(cards, e.clientY);
+        moveContent(dragged.id, status, next ? Number(next.dataset.id) : null);
+      } },
+      h('div', { class: 'col-head' }, h('h3', {}, name), h('span', { class: 'count' }, String(items.length)),
+        h('button', { class: 'plus', type: 'button', 'aria-label': `Добавить в «${name}»`, 'data-key': `cplus-${status}`, onclick: () => add({ status }) }, icon('plus'))),
+      cards, items.length ? null : h('p', { class: 'hint' }, CONTENT_HINT[status]));
+    return col;
+  }));
+}
+function contentCard(c, showProject) {
+  return h('div', { class: `kcard${c.status === 'posted' ? ' done' : ''}${c.saving ? ' saving' : ''}`, 'data-id': c.id, 'data-key': `c${c.id}`, ...(c.saving ? {} : { ...opens(() => contentDialog(c)), ...draggable(c, () => 0, 'content') }) },
+    h('div', { class: 'kcard-top' },
+      h('span', { class: `when${contentLate(c) ? ' bad' : ''}` }, icon('date'), h('span', {}, c.due ? dayText(c.due) : 'Без даты', contentLate(c) ? ', просрочено' : null)),
+      showProject && c.project_id ? h('span', { class: `proj ${projectColor(c.project_id)}` }, projectName(c.project_id)) : null),
+    h('div', { class: 't' }, c.title),
+    c.format ? h('div', { class: 'm' }, h('span', { class: 'format-tag' }, c.format)) : null,
+    h('div', { class: 'm' }, 'Делает: ', c.person ?? 'не назначен'),
+    c.note ? h('div', { class: 'm note' }, icon('link'), linksIn(c.note).length ? plural(linksIn(c.note).length, 'ссылка', 'ссылки', 'ссылок') : 'есть сценарий') : null);
+}
+const contentCal = add => ({
+  kind: 'content', undated: true, resize: false, addLabel: 'контент',
+  doneToggle: true, isDone: c => c.status === 'posted', doneText: ['Вышедшие скрыты', 'Скрыть вышедшие', '＋ вышли', '− вышли'],
+  sink: c => c.status === 'posted',
+  name: c => c.title,
+  meta: c => [contentStatusChip(c), c.format, c.note && '📎'].filter(Boolean),
+  foot: (c, showProject) => [showProject && c.project_id ? projectName(c.project_id) : null, c.person].filter(Boolean).join(' · ') || null,
+  info: (c, name) => [c.project_id && projectName(c.project_id), name, c.format, c.person, c.due && dayText(c.due), CONTENT_STATUS[c.status], contentLate(c) && 'просрочено'].filter(Boolean).join(', '),
+  cls: c => `${projectColor(c.project_id)}${c.status === 'posted' ? ' done' : ''}${contentLate(c) ? ' late' : ''}`,
+  open: c => contentDialog(c),
+  add: d => add({ due: d }),
+});
+function contentStatusChip(c) {
+  return chip(c, 'bar-status', CONTENT_STATUS[c.status], `Этап: ${CONTENT_STATUS[c.status]}. Изменить`, a => pickMenu(a, `cs${c.id}`, `Этап: «${c.title}»`,
+    Object.entries(CONTENT_STATUS).map(([k, label]) => ({ value: k, label })), c.status, k => setContent(c.id, { status: k }, `«${c.title}»: ${CONTENT_STATUS[k]}`)));
+}
+function setContent(id, patch, text) {
+  const c = state.content.find(x => x.id === id);
+  if (!c) return;
+  background(() => Object.assign(c, patch), () => api('PATCH', `/api/content/${id}`, patch));
+  toast(text);
+}
+function moveContent(id, status, before) {
+  const c = state.content.find(x => x.id === id);
+  dragged = null;
+  clearGap();
+  if (!c) return;
+  const changed = c.status !== status;
+  background(() => {
+    c.status = status;
+    state.content.splice(state.content.indexOf(c), 1);
+    const at = before === null ? -1 : state.content.findIndex(x => x.id === before);
+    state.content.splice(at < 0 ? state.content.length : at, 0, c);
+  }, () => api('PATCH', `/api/content/${id}`, { status, before }));
+  if (changed) toast(`Перенёс в «${CONTENT_STATUS[status]}»`);
+}
+const asContent = f => ({ title: f.title.trim(), project_id: Number(f.project_id) || null, format: f.format || null, person: f.person || null, start: null, due: f.due || null, status: f.status, note: f.note?.trim() || null });
+function contentDialog(c, preset = {}) {
+  const v = c ?? preset;
+  const body = f => { const { start, ...rest } = asContent(f); return rest; };
+  openDialog(c ? 'Контент' : 'Новый контент', [
+    titleField(v.title, 'Что выходит'),
+    noteField(v.note, 'Сценарий и ссылки', 'Текст, сценарий, референс'),
+    h('div', { class: 'two' },
+      h('label', {}, 'Проект', select(projectOptions(), String(v.project_id ?? ''), { name: 'project_id' })),
+      h('label', {}, 'Формат', select([['', 'Не указан'], ...formats().map(x => [x, x])], v.format ?? '', { name: 'format' }))),
+    h('div', { class: 'two' },
+      h('label', {}, 'Делает', select(peopleOptions(), v.person ?? '', { name: 'person' })),
+      input('Дата выхода', 'due', v.due, { type: 'date' })),
+    h('label', {}, 'Этап', select(Object.entries(CONTENT_STATUS), v.status ?? 'idea', { name: 'status' })),
+  ], c ? {
+    now: f => {
+      const x = state.content.find(y => y.id === c.id);
+      if (x) background(() => Object.assign(x, asContent(f)), () => api('PATCH', `/api/content/${c.id}`, body(f)));
+    },
+    remove: { warning: 'Удалится насовсем.', now: () => background(() => { state.content = state.content.filter(y => y.id !== c.id); }, () => api('DELETE', `/api/content/${c.id}`)) },
+  } : {
+    label: 'Добавить',
+    now: f => {
+      const x = { id: --tempId, saving: true, ...asContent(f) };
+      background(() => state.content.unshift(x), () => api('POST', '/api/content', body(f)), () => { if (!$('#dialog').open) contentDialog(null, asContent(f)); });
+      return x;
+    },
+    after: x => {
+      const p = pageProject();
+      const hidden = p ? x.project_id !== p || !contentMatches(x, contentFilters.project) : !contentMatches(x, contentFilters.content);
+      toast(hidden ? `Добавлено (${projectName(x.project_id)}), здесь не видно` : `Добавлено в «${CONTENT_STATUS[x.status]}»`);
+    },
+  });
+}
+
 const pageProject = () => Number(here().match(/^#\/p\/(\d+)$/)?.[1]) || null;
 const CHATS = () => REMOTE && !!state?.telegram?.relay && !!state?.telegram?.bot;
 const CHAT_TAGS = ['Лид', 'Горячий', 'Клиент', 'Ждёт ответа', 'Не целевой'];
@@ -2403,12 +2579,12 @@ function functionField(current) {
 }
 let tempId = 0;
 const asTask = f => ({ title: f.title.trim(), project_id: Number(f.project_id) || null, ...('function_id' in f ? { function_id: f.function_id || null } : {}), person: f.person || null, ...('controller' in f ? { controller: f.controller || null } : {}), start: f.start || null, due: f.due || null, status: f.status, ...(SHEETS ? { note: f.note?.trim() || null, repeat: f.repeat || null, ...('stage_id' in f ? { stage_id: Number(f.stage_id) || null } : {}) } : {}) });
-function titleField(v) {
+function titleField(v, label = 'Что сделать') {
   const area = h('textarea', { class: 'field title-area', name: 'title', rows: 2, required: true, maxlength: 200, autocomplete: 'off',
     oninput: e => { if (e.target.value.includes('\n')) e.target.value = e.target.value.replace(/\s*\n\s*/g, ' '); },
     onkeydown: e => { if (e.key === 'Enter' && !e.shiftKey && !e.isComposing) { e.preventDefault(); e.target.form.requestSubmit(); } } });
   area.value = v ?? '';
-  return h('label', {}, 'Что сделать', area);
+  return h('label', {}, label, area);
 }
 function taskDialog(t, preset = {}) {
   const v = t ?? preset;
@@ -2819,6 +2995,7 @@ function fab() {
   const menu = h('div', { class: 'fab-menu', hidden: true },
     state.me.owner ? item('project', 'Новый проект', () => projectDialog()) : null,
     item('tasks', 'Новая задача', () => taskDialog(null, { project_id: pageProject() })),
+    HAS_CONTENT() ? item('content', 'Новый контент', () => contentDialog(null, { project_id: pageProject() })) : null,
     state.me.owner ? item('person', 'Новый человек', () => personDialog()) : null);
   const btn = h('button', { class: 'fab-btn', type: 'button', 'aria-label': 'Добавить', 'aria-expanded': 'false', onclick: () => { menu.hidden = !menu.hidden; btn.setAttribute('aria-expanded', String(!menu.hidden)); } }, icon('plus'));
   fab.close = close;
@@ -2832,15 +3009,16 @@ function fab() {
 function render() {
   const key = document.activeElement?.dataset?.key;
   const p = pageProject();
-  const page = p ? 'project' : here().startsWith('#/chats') && CHATS() ? 'chats' : here().startsWith('#/tasks') ? 'tasks' : here().startsWith('#/settings') ? 'settings' : 'home';
+  const page = p ? 'project' : here().startsWith('#/chats') && CHATS() ? 'chats' : here().startsWith('#/content') && HAS_CONTENT() ? 'content' : here().startsWith('#/tasks') ? 'tasks' : here().startsWith('#/settings') ? 'settings' : 'home';
   month ??= thisMonth();
   const scroll = document.querySelector('.cal-scroll')?.scrollLeft, boardLeft = document.querySelector('.board')?.scrollLeft;
-  $('#view').replaceChildren(...{ project: () => project(p), tasks, chats, settings, home }[page]().flat(Infinity).filter(x => x !== null && x !== undefined && x !== false));
+  $('#view').replaceChildren(...{ project: () => project(p), tasks, content: contentPage, chats, settings, home }[page]().flat(Infinity).filter(x => x !== null && x !== undefined && x !== false));
   document.body.classList.toggle('on-chats', page === 'chats');
-  const late = state.tasks.filter(isLate).length;
-  $('#nav').replaceChildren(...[['home', '#/', 'Главная'], ['tasks', '#/tasks', 'Задачи'], ...(CHATS() ? [['chat', '#/chats', 'Диалоги']] : []), ['settings', '#/settings', 'Настройки']].map(([k, href, name]) =>
+  const late = state.tasks.filter(isLate).length, lateC = HAS_CONTENT() ? state.content.filter(contentLate).length : 0;
+  $('#nav').replaceChildren(...[['home', '#/', 'Главная'], ['tasks', '#/tasks', 'Задачи'], ...(HAS_CONTENT() ? [['content', '#/content', 'Контент']] : []), ...(CHATS() ? [['chat', '#/chats', 'Диалоги']] : []), ['settings', '#/settings', 'Настройки']].map(([k, href, name]) =>
     h('a', { href, 'data-key': `nav-${k}`, 'aria-current': page === (k === 'chat' ? 'chats' : k) ? 'page' : null }, h('span', { class: 'nav-ico' }, icon(k),
-      k === 'tasks' && late ? h('span', { class: 'badge', role: 'img', 'aria-label': `Просрочено: ${late}` }, String(late)) : null), name)));
+      k === 'tasks' && late ? h('span', { class: 'badge', role: 'img', 'aria-label': `Просрочено: ${late}` }, String(late)) : null,
+      k === 'content' && lateC ? h('span', { class: 'badge', role: 'img', 'aria-label': `Просрочено: ${lateC}` }, String(lateC)) : null), name)));
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   if (boardLeft) document.querySelector('.board')?.scrollTo({ left: boardLeft, behavior: 'instant' });
   const box = document.querySelector('.cal-scroll');
