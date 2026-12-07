@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="537f96fb4a4b">
+<meta name="build" content="1b8ed00e5367">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -929,6 +929,165 @@ body.on-chats .fab { display: none; }
 .lead-col, .lead-card, .lead-card > *, .lead-top b { min-width: 0; }
 .lead-col-body { grid-template-columns: minmax(0, 1fr); overflow-x: hidden; }
 .lead-card { grid-template-columns: minmax(0, 1fr); }
+
+/* ---------- контент: неделя, превью постов, окно поста ---------- */
+.week-wrap { display: grid; gap: 12px; }
+.week-head { display: flex; align-items: center; gap: 8px; }
+.week-head h2 { font-size: 20px; }
+.week { display: grid; grid-template-columns: repeat(7, minmax(128px, 1fr)); gap: 8px; overflow-x: auto; padding-bottom: 6px; }
+.wday { display: flex; flex-direction: column; gap: 8px; min-width: 0; min-height: 320px; padding: 8px; border-radius: 18px; background: rgba(255, 255, 255, .045); }
+.wday.target, .week-foot .btn.target, .library.target { outline: 2px dashed #8fb0ff; outline-offset: -2px; }
+.wday-head { display: flex; align-items: center; justify-content: space-between; gap: 6px; padding: 2px 4px; }
+.wday-head span { display: grid; place-items: center; min-width: 28px; height: 28px; border-radius: 14px; background: var(--glass); font-size: 13px; font-weight: 700; }
+.wday.now .wday-head span { background: var(--accent); color: #fff; }
+.wday-posts { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; align-content: start; }
+.wday-add { display: grid; place-items: center; min-height: 36px; border: 1px dashed var(--line); border-radius: 12px; background: none; color: var(--ink-3); }
+.wday-add:hover { color: var(--ink); background: var(--glass); }
+.week-foot { display: flex; align-items: center; gap: 10px; }
+.library { display: grid; grid-template-columns: repeat(auto-fill, minmax(160px, 1fr)); gap: 10px; align-content: start; }
+.post { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; min-width: 0; padding: 6px; border-radius: 16px; background: #3a3444; cursor: pointer; transition: transform .12s; }
+.post:hover { transform: translateY(-2px); }
+.post.review { box-shadow: inset 0 0 0 2px #dbea6e; }
+.post-info { display: grid; justify-items: start; gap: 2px; min-width: 0; padding: 0 4px 2px; font-size: 12.5px; }
+.post-info > span { color: var(--ink-2); overflow-wrap: anywhere; }
+.post-info .post-state, .post-state { justify-self: start; margin-top: 2px; padding: 2px 9px; border-radius: 999px; background: var(--glass-2); color: var(--ink); font-size: 12px; font-weight: 650; }
+.post-info .post-state.review, .post-state.review { background: #dbea6e; color: #17121f; }
+.post-info .post-state.late, .post-state.late { background: #d81f5c; color: #fff; }
+.post-info .post-state.s-posted, .post-state.s-posted { background: rgba(123, 224, 163, .22); }
+
+.art { position: relative; display: flex; flex-direction: column; gap: 6px; aspect-ratio: 4 / 5; min-width: 0; padding: 10px; overflow: hidden; border-radius: 12px; text-align: left; overflow-wrap: anywhere; }
+.art-video { justify-content: flex-end; color: #fff; background: radial-gradient(90% 60% at 80% 15%, rgba(255, 255, 255, .3), transparent 70%), linear-gradient(165deg, var(--g2), var(--g1) 80%); }
+.art-slides { background: radial-gradient(circle at 85% 90%, rgba(255, 255, 255, .55) 0 28%, transparent 29%), var(--c); color: #1c1228; }
+.art-text, .art-mail { background: #fff; color: #17141f; }
+.art-name { position: absolute; top: 9px; left: 10px; max-width: 70%; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; font-size: 10.5px; font-weight: 700; opacity: .85; }
+.art-title { margin-top: 22px; font-size: 17px; font-weight: 800; line-height: 1.12; display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 6; overflow: hidden; }
+.art-video .art-title { margin: 0; }
+.art-who { display: flex; align-items: center; gap: 6px; min-width: 0; font-size: 11px; font-weight: 700; }
+.art-ava { display: grid; flex: none; place-items: center; width: 22px; height: 22px; border-radius: 50%; background: var(--c); color: #17121f; }
+.art-text b, .art-mail b { font-size: 13px; line-height: 1.25; }
+.art-text p, .art-mail p { margin: 0; color: #57525f; font-size: 11.5px; line-height: 1.35; white-space: pre-line; }
+.art-text::after, .art-mail::after { content: ''; position: absolute; inset: auto 0 0; height: 36px; background: linear-gradient(transparent, #fff); }
+.art img { position: absolute; inset: 0; width: 100%; height: 100%; object-fit: cover; }
+.art.has-pic { justify-content: flex-end; padding: 0; background: #222; }
+.art-band b { display: -webkit-box; -webkit-box-orient: vertical; -webkit-line-clamp: 3; overflow: hidden; }
+.art-band { position: relative; padding: 8px 10px; background: rgba(15, 12, 22, .82); color: #fff; font-size: 13px; line-height: 1.2; }
+.art-play { position: absolute; top: 8px; right: 8px; display: grid; place-items: center; width: 26px; height: 26px; border-radius: 50%; background: rgba(255, 255, 255, .92); color: #17121f; font-size: 10px; }
+.art-dots { position: absolute; right: 0; left: 0; bottom: 6px; text-align: center; font-size: 11px; letter-spacing: 1px; opacity: .65; }
+.art-slides.has-pic .art-dots { color: #fff; bottom: auto; top: 8px; }
+
+dialog.post-dialog { width: min(820px, calc(100vw - 24px)); padding: 16px; }
+.post-view { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr); gap: 20px; align-items: start; }
+.post-preview .art { padding: 22px; border-radius: 18px; }
+.post-preview .art.has-pic { padding: 0; }
+.post-preview .art-title { margin-top: 30px; font-size: 34px; }
+.post-preview .art-video .art-title { margin: 0; }
+.post-preview .art-name { top: 18px; left: 22px; font-size: 14px; }
+.post-preview .art-who { font-size: 14px; }
+.post-preview .art-text b, .post-preview .art-mail b { font-size: 24px; }
+.post-preview .art-text p, .post-preview .art-mail p { font-size: 15px; }
+.post-preview .art-band { padding: 14px 18px; font-size: 20px; }
+.post-side { display: grid; grid-template-columns: minmax(0, 1fr); gap: 10px; }
+.post-side h2 { font-size: 24px; line-height: 1.2; }
+.post-text { margin: 0; white-space: pre-wrap; overflow-wrap: anywhere; max-height: 220px; overflow-y: auto; }
+.post-facts { display: grid; grid-template-columns: auto minmax(0, 1fr); gap: 8px 18px; margin: 0; padding: 14px 16px; border-radius: 16px; background: var(--glass); }
+.post-facts dt { color: var(--ink-2); font-size: 13px; }
+.post-facts dd { margin: 0; font-weight: 600; }
+.post-actions { display: grid; grid-auto-flow: column; grid-auto-columns: 1fr; gap: 8px; }
+.cover-field { display: grid; gap: 6px; }
+.cover-view { display: flex; align-items: flex-end; gap: 10px; }
+.cover-view img { width: 90px; border-radius: 10px; }
+
+@media (max-width: 760px) {
+  /* Телефон: дни идут сверху вниз, посты по два в ряд — вбок ничего не уезжает. */
+  .week { grid-template-columns: minmax(0, 1fr); overflow: visible; }
+  .wday { min-height: 0; }
+  .wday-head { justify-content: flex-start; flex-direction: row-reverse; justify-content: flex-end; }
+  .wday-posts, .library { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  .post-view { grid-template-columns: minmax(0, 1fr); }
+  .post-preview { width: min(300px, 100%); margin: 0 auto; }
+  .post-preview .art-title { font-size: 28px; }
+}
+
+/* ---------- кнопка темы в боковой панели ---------- */
+#theme-btn { width: 44px; height: 44px; border: 0; border-radius: 50%; background: var(--glass); font-size: 18px; line-height: 1; }
+#theme-btn:hover { background: var(--glass-2); }
+@media (max-width: 760px) { #theme-btn { display: none; } }
+
+/* ---------- светлая тема ---------- */
+:root[data-theme=light] {
+  color-scheme: light;
+  --ink: #16150f; --ink-2: #55564d; --ink-3: #75766c;
+  --glass: rgba(22, 21, 15, .05); --glass-2: rgba(22, 21, 15, .09); --line: rgba(22, 21, 15, .14);
+  --solid: #ffffff; --accent: #dbea6e; --accent-2: #cfe04f; --bad: #c01f3c;
+  --arrow: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='12' height='8' fill='none' stroke='%2355564d' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='M1.5 1.5 6 6l4.5-4.5'/%3E%3C/svg%3E");
+}
+[data-theme=light] { background: #e9ebdf; }
+[data-theme=light] body::before { background: #e9ebdf; }
+[data-theme=light] .shell { border-color: #fff; background: #fdfdfa; }
+[data-theme=light] :focus-visible, [data-theme=light] .search:focus-within { outline-color: #6c7a10; }
+[data-theme=light] .banner { background: #f2f3ec; }
+[data-theme=light] .banner::before { display: none; }
+[data-theme=light] .crumbs { color: var(--ink-2); }
+[data-theme=light] .banner .btn { background: #fff; }
+[data-theme=light] .banner .btn:hover { background: #e9ebdf; }
+[data-theme=light] .card-top { color: #fff; }
+[data-theme=light] .btn:hover, [data-theme=light] .name:hover { background: rgba(22, 21, 15, .12); }
+[data-theme=light] .btn.main, [data-theme=light] .daynum.now, [data-theme=light] .fab-btn, [data-theme=light] .wday.now .wday-head span, [data-theme=light] .send { color: #16150f; }
+[data-theme=light] .btn.main:hover, [data-theme=light] .fab-btn:hover, [data-theme=light] .send:hover { background: #cfe04f; }
+[data-theme=light] .send { background: var(--accent); }
+[data-theme=light] .fab-btn { border-color: #fff; box-shadow: 0 10px 26px rgba(22, 21, 15, .22); }
+[data-theme=light] #nav a[aria-current] { background: var(--accent); }
+[data-theme=light] .switch button[aria-pressed=true], [data-theme=light] .name[aria-pressed=true], [data-theme=light] .chip[aria-pressed=true], [data-theme=light] .btn.pick.set { background: var(--ink); border-color: var(--ink); color: #fff; }
+[data-theme=light] .btn.pick.set .pick-label, [data-theme=light] .btn.pick.set .caret { color: rgba(255, 255, 255, .65); }
+[data-theme=light] .link { color: #2149e0; }
+[data-theme=light] .col, [data-theme=light] .wday, [data-theme=light] .cal-scroll, [data-theme=light] .closed details, [data-theme=light] .lead-col, [data-theme=light] .acc-card { background: #f2f3ec; }
+[data-theme=light] .kcard, [data-theme=light] .lead-card, [data-theme=light] .post { background: #fff; box-shadow: 0 1px 3px rgba(22, 21, 15, .12); }
+[data-theme=light] .post.review { box-shadow: inset 0 0 0 2px #b9cc2c, 0 1px 3px rgba(22, 21, 15, .12); }
+[data-theme=light] .kcard:hover, [data-theme=light] .lead-card:hover { background: #fbfcf2; }
+[data-theme=light] .art-text, [data-theme=light] .art-mail { background: #f5f6f0; }
+[data-theme=light] .art-text::after, [data-theme=light] .art-mail::after { background: linear-gradient(transparent, #f5f6f0); }
+[data-theme=light] .art.has-pic { background: #ddd; }
+[data-theme=light] .gap { background: var(--ink); }
+[data-theme=light] .day + .day, [data-theme=light] .line + .line, [data-theme=light] .tl-week-line { border-color: var(--line); }
+[data-theme=light] .day:hover { background: rgba(22, 21, 15, .04); }
+[data-theme=light] .day.out { background: rgba(22, 21, 15, .05); }
+[data-theme=light] .day.target, [data-theme=light] .day.span { background: rgba(185, 204, 44, .35); }
+[data-theme=light] .pill { background: rgba(10, 8, 30, .4); color: #fff; }
+[data-theme=light] dialog::backdrop { background: rgba(40, 42, 30, .4); }
+[data-theme=light] #toast { color: #fff; }
+[data-theme=light] #toast button { background: #fff; color: var(--ink); }
+[data-theme=light] .side { color: var(--ink); }
+[data-theme=light] .fab-menu, [data-theme=light] .status-menu { background: #fff; box-shadow: 0 16px 40px rgba(22, 21, 15, .2); }
+[data-theme=light] .cal-head, [data-theme=light] .tasks-bar { background: rgba(253, 253, 250, .97); }
+[data-theme=light] .cal-days { background: #f2f3ec; box-shadow: 0 6px 12px -8px rgba(22, 21, 15, .25); }
+[data-theme=light] .plan-cell.good b, [data-theme=light] .plan-done .good, [data-theme=light] .stage-state.done { color: #1b7a45; }
+[data-theme=light] .plan-bar-fill { background: linear-gradient(90deg, #b9cc2c, #8fa80f); }
+[data-theme=light] .tl-group, [data-theme=light] .lead-row { background: rgba(22, 21, 15, .035); }
+[data-theme=light] .chat-filters { background: #fff; }
+[data-theme=light] .chat-row.new .chat-top b { color: var(--ink); }
+[data-theme=light] .chat-row.on { background: #e8f29c; }
+[data-theme=light] .chat-row.on .chat-time, [data-theme=light] .chat-row.on .chat-last, [data-theme=light] .chat-row.on .chat-last span { color: var(--ink); }
+[data-theme=light] .chat-row.on .unread { background: var(--ink); color: #fff; }
+[data-theme=light] .bubble { background: #eff0e8; }
+[data-theme=light] .bubble.out { background: #e3ef85; color: #16150f; }
+[data-theme=light] .thread-msgs { background: none; }
+[data-theme=light] .day-sep { background: rgba(255, 255, 255, .85); }
+[data-theme=light] .composer textarea { background: #f2f3ec; }
+[data-theme=light] .composer textarea:focus { border-color: #8fa80f; }
+[data-theme=light] .sk, [data-theme=light] .sk-line, [data-theme=light] .sk-bubble, [data-theme=light] .bubble.sk-bubble, [data-theme=light] .bubble.out.sk-bubble { background: linear-gradient(100deg, rgba(22, 21, 15, .06) 30%, rgba(22, 21, 15, .13) 50%, rgba(22, 21, 15, .06) 70%) 120% 0 / 220% 100%; }
+[data-theme=light] .acc-state.on { color: #1b7a45; } [data-theme=light] .acc-state.warn { color: #8a5b00; }
+@media (max-width: 760px) {
+  [data-theme=light] .side { background: #fff; }
+  [data-theme=light] .shell { background: none; }
+  [data-theme=light] body::before { background: #f7f8f1; }
+  :root[data-theme=light] { background: #f7f8f1; }
+  [data-theme=light] .tasks-bar.pinned, [data-theme=light] main:has(.tasks-bar) .cal-head.pinned { background: #f7f8f1; }
+  [data-theme=light] .tasks-bar.pinned { box-shadow: 0 -80px 0 0 #f7f8f1; }
+}
+.post-side .x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--glass); font-size: 20px; line-height: 1; }
+.wday-add { align-self: start; }
+.week-head h2 { white-space: nowrap; }
+@media (max-width: 760px) { .week-head h2 { font-size: 16px; } .week-head .btn { padding: 0 12px; } }
 </style>
 </head>
 <body>
@@ -1005,6 +1164,19 @@ function go(hash) {
   route = hash;
   moved();
 }
+let theme = load('theme') === 'light' ? 'light' : 'dark';
+function applyTheme(next) {
+  theme = next;
+  store('theme', next);
+  document.documentElement.dataset.theme = next;
+  document.querySelector('meta[name=theme-color]')?.setAttribute('content', next === 'light' ? '#e9ebdf' : '#1b1726');
+  document.querySelector('meta[name=color-scheme]')?.setAttribute('content', next);
+  const b = document.querySelector('#theme-btn');
+  if (b) { b.textContent = next === 'light' ? '☾' : '☀'; b.setAttribute('aria-label', next === 'light' ? 'Тёмная тема' : 'Светлая тема'); }
+}
+applyTheme(theme);
+document.querySelector('.side')?.append(h('button', { id: 'theme-btn', type: 'button', onclick: () => { applyTheme(theme === 'light' ? 'dark' : 'light'); if (state) render(); } }));
+applyTheme(theme);
 const MODEL = { mentorship: 'Наставничество', club: 'Клуб' };
 const STATUS = { todo: 'Сделать', doing: 'В работе', review: 'На проверке', done: 'Готово' };
 const HINT = {
@@ -2096,14 +2268,16 @@ function setDates(kind, id, dates, verb = 'Теперь') {
     toast(`${verb}: ${datesText(dates)}`);
   });
 }
-const CONTENT_STATUS = { idea: 'Идея', script: 'Сценарий', shoot: 'Съёмка', edit: 'Монтаж', ready: 'Готово к выходу', posted: 'Опубликовано' };
-const CONTENT_HINT = { idea: 'Все идеи складываем сюда.', script: 'Пишется текст или сценарий.', shoot: 'Снимаем.', edit: 'Монтируем и оформляем.', ready: 'Ждёт своей даты.', posted: 'Уже вышло.' };
+const CONTENT_STATUS = { idea: 'Идея', script: 'Сценарий', shoot: 'Съёмка', edit: 'Монтаж', review: 'На проверке', ready: 'Готово к выходу', posted: 'Опубликовано' };
+const CONTENT_HINT = { idea: 'Все идеи складываем сюда.', script: 'Пишется текст или сценарий.', shoot: 'Снимаем.', edit: 'Монтируем и оформляем.', review: 'Ждёт твоего «да».', ready: 'Ждёт своей даты.', posted: 'Уже вышло.' };
 const FORMATS = ['Reels', 'Сторис', 'Пост', 'Карусель', 'Видео', 'Эфир'];
+const PLATFORMS = ['Instagram', 'Telegram', 'Threads', 'YouTube', 'TikTok', 'Email'];
 const HAS_CONTENT = () => Array.isArray(state?.content);
 const contentLate = c => c.status !== 'posted' && !!c.due && c.due < today();
 const newContentFilter = () => ({ project: new Set(), person: new Set(), format: new Set(), status: new Set() });
 const contentFilters = { content: newContentFilter(), project: newContentFilter() };
-let contentView = load('content-view') === 'board' ? 'board' : 'calendar';
+let contentView = ['board', 'calendar', 'library'].includes(load('content-tab')) ? load('content-tab') : 'week';
+let weekStart = null, parkedOpen = false; // null — текущая неделя
 const contentMatches = (c, f) =>
   (!f.project.size || f.project.has(String(c.project_id ?? 'none'))) &&
   (!f.person.size || f.person.has(c.person ?? 'none')) &&
@@ -2131,15 +2305,15 @@ function contentBlock(list, filter, projectId) {
   const only = projectId ?? (filter.project.size === 1 ? Number([...filter.project][0]) || null : null);
   const add = preset => contentDialog(null, { project_id: only, ...preset });
   const shown = list.filter(c => contentMatches(c, filter));
-  const tab = (v, name, ico) => h('button', { type: 'button', 'aria-pressed': String(contentView === v), 'data-key': `cview-${v}`, onclick: () => { contentView = v; store('content-view', v); render(); } }, icon(ico), name);
+  const tab = (v, name, ico) => h('button', { type: 'button', 'aria-pressed': String(contentView === v), 'data-key': `cview-${v}`, onclick: () => { contentView = v; store('content-tab', v); render(); } }, icon(ico), name);
   const bar = h('div', { class: 'tasks-bar' }, h('div', { class: 'toolbar' },
-    h('div', { class: 'switch', role: 'group', 'aria-label': 'Вид' }, tab('calendar', 'Календарь', 'date'), tab('board', 'Доска', 'board')),
+    h('div', { class: 'switch', role: 'group', 'aria-label': 'Вид' }, tab('week', 'Неделя', 'content'), tab('calendar', 'Месяц', 'date'), tab('board', 'Доска', 'board'), tab('library', 'Все', 'home')),
     h('div', { class: 'picks content-picks' },
       projectId === null ? pickFilter(filter, 'project', 'Проект', 'все', [...state.projects.map(p => ({ value: String(p.id), label: p.name, color: projectColor(p.id) })), { value: 'none', label: 'Без проекта' }]) : null,
       pickFilter(filter, 'format', 'Формат', 'все', [...formats().map(x => ({ value: x, label: x })), { value: 'none', label: 'Не указан' }]),
       state.people.length ? pickFilter(filter, 'person', 'Кто', 'все', [...state.people.map(p => ({ value: p.name, label: p.name })), { value: 'none', label: 'Не назначено' }]) : null),
     h('span', { class: 'grow' }),
-    h('span', { class: 'n-tasks' }, plural(shown.length, 'единица', 'единицы', 'единиц')),
+    h('span', { class: 'n-tasks' }, plural(shown.length, 'пост', 'поста', 'постов')),
     h('button', { class: 'btn main add-btn', type: 'button', 'data-key': 'add-content', 'aria-label': 'Добавить контент', onclick: () => add() }, icon('plus'), h('span', { class: 'wide-only' }, 'Контент'))));
   barSize ??= new ResizeObserver(([e]) => document.documentElement.style.setProperty('--tasks-bar', `${Math.round(e.target.offsetHeight)}px`));
   barSize.disconnect();
@@ -2148,7 +2322,9 @@ function contentBlock(list, filter, projectId) {
     h('div', { class: 'pin-ph' }),
     bar,
     filter.status.has('late') ? h('div', { class: 'chips summary' }, h('button', { class: 'chip', type: 'button', 'aria-pressed': 'true', 'aria-label': 'Убрать отбор: просрочено', onclick: () => { filter.status.clear(); render(); } }, 'Просрочено', h('span', { 'aria-hidden': 'true' }, ' ×'))) : null,
-    h('div', { class: 'results' }, contentView === 'calendar' ? calendar(shown, projectId === null, contentCal(add)) : contentBoard(shown, projectId === null, add)),
+    h('div', { class: 'results' }, contentView === 'calendar' ? calendar(shown, projectId === null, contentCal(add))
+      : contentView === 'board' ? contentBoard(shown, projectId === null, add)
+      : contentView === 'library' ? contentLibrary(shown, projectId === null) : contentWeek(shown, projectId === null, add)),
   ].filter(Boolean);
 }
 function contentBoard(list, showProject, add) {
@@ -2172,7 +2348,7 @@ function contentBoard(list, showProject, add) {
   }));
 }
 function contentCard(c, showProject) {
-  return h('div', { class: `kcard${c.status === 'posted' ? ' done' : ''}${c.saving ? ' saving' : ''}`, 'data-id': c.id, 'data-key': `c${c.id}`, ...(c.saving ? {} : { ...opens(() => contentDialog(c)), ...draggable(c, () => 0, 'content') }) },
+  return h('div', { class: `kcard${c.status === 'posted' ? ' done' : ''}${c.saving ? ' saving' : ''}`, 'data-id': c.id, 'data-key': `c${c.id}`, ...(c.saving ? {} : { ...opens(() => postDialog(c)), ...draggable(c, () => 0, 'content') }) },
     h('div', { class: 'kcard-top' },
       h('span', { class: `when${contentLate(c) ? ' bad' : ''}` }, icon('date'), h('span', {}, c.due ? dayText(c.due) : 'Без даты', contentLate(c) ? ', просрочено' : null)),
       showProject && c.project_id ? h('span', { class: `proj ${projectColor(c.project_id)}` }, projectName(c.project_id)) : null),
@@ -2180,6 +2356,162 @@ function contentCard(c, showProject) {
     c.format ? h('div', { class: 'm' }, h('span', { class: 'format-tag' }, c.format)) : null,
     h('div', { class: 'm' }, 'Делает: ', c.person ?? 'не назначен'),
     c.note ? h('div', { class: 'm note' }, icon('link'), linksIn(c.note).length ? plural(linksIn(c.note).length, 'ссылка', 'ссылки', 'ссылок') : 'есть сценарий') : null);
+}
+const coverMemo = new Map(), coverWant = new Set();
+let coverTimer = null;
+function coverOf(c) {
+  if (!c.cover) return null;
+  if (c.cover.startsWith('data:')) return c.cover; // только что выбрали, ещё сохраняется
+  let hit = coverMemo.get(c.id);
+  if (!hit) { const [v, data] = (load(`cover-${c.id}`) ?? '').split('|'); if (data) coverMemo.set(c.id, hit = { v, data }); }
+  if (hit?.v !== c.cover) {
+    coverWant.add(c.id);
+    coverTimer ??= setTimeout(async () => {
+      const ids = [...coverWant].slice(0, 40);
+      try {
+        const got = await api('POST', '/api/covers', { ids });
+        for (const id of ids) {
+          const v = state.content.find(x => x.id === id)?.cover;
+          coverWant.delete(id);
+          if (!v) continue;
+          coverMemo.set(id, { v, data: got[id] ?? '' });
+          if (got[id]) store(`cover-${id}`, `${v}|${got[id]}`);
+        }
+        coverTimer = null;
+        render();
+      } catch { setTimeout(() => { coverTimer = null; }, 30000); }
+    }, 50);
+  }
+  return hit?.data || null;
+}
+const postKind = c => c.platform === 'Email' ? 'mail'
+  : ['Reels', 'Видео', 'Сторис', 'Эфир'].includes(c.format) ? 'video'
+  : c.format === 'Карусель' ? 'slides'
+  : ['Threads', 'Telegram'].includes(c.platform) || c.format === 'Пост' ? 'text' : 'slides';
+const where = c => [c.platform, c.format].filter(Boolean).join(' · ') || 'Формат не указан';
+const author = c => c.project_id ? projectName(c.project_id) : c.person ?? 'Без проекта';
+function postArt(c) {
+  const kind = postKind(c), pic = coverOf(c);
+  const el = h('div', { class: `art art-${kind} ${projectColor(c.project_id)}${pic ? ' has-pic' : ''}` });
+  if (pic) {
+    el.append(h('img', { src: pic, alt: '', draggable: 'false' }), h('div', { class: 'art-band' }, h('b', {}, c.title)));
+  } else if (kind === 'text' || kind === 'mail') {
+    el.append(h('div', { class: 'art-who' }, h('span', { class: 'art-ava', 'aria-hidden': 'true' }, kind === 'mail' ? '✉' : author(c)[0]), h('span', {}, author(c))),
+      h('b', {}, c.title), c.note ? h('p', {}, c.note) : null);
+  } else {
+    el.append(h('span', { class: 'art-name' }, author(c)), h('b', { class: 'art-title' }, c.title));
+  }
+  if (kind === 'video') el.append(h('span', { class: 'art-play', 'aria-hidden': 'true' }, '▶'));
+  if (kind === 'slides') el.append(h('span', { class: 'art-dots', 'aria-hidden': 'true' }, '• • • • •'));
+  return el;
+}
+const postState = c => contentLate(c) ? h('span', { class: 'post-state late' }, 'Просрочено')
+  : c.status === 'review' ? h('span', { class: 'post-state review' }, 'Ждёт «да»')
+  : h('span', { class: `post-state s-${c.status}` }, CONTENT_STATUS[c.status]);
+function postCard(c, showDate) {
+  return h('article', { class: `post${c.status === 'review' ? ' review' : ''}${c.saving ? ' saving' : ''}`, 'data-key': `w${c.id}`,
+    'aria-label': [c.title, where(c), c.time, CONTENT_STATUS[c.status]].filter(Boolean).join(', '),
+    ...(c.saving ? {} : { ...opens(() => postDialog(c)), ...draggable(c, () => 0, 'content') }) },
+    postArt(c),
+    h('div', { class: 'post-info' },
+      h('b', {}, [showDate ? (c.due ? dayText(c.due) : 'Без даты') : null, c.time].filter(Boolean).join(' · ') || 'Без времени'),
+      h('span', {}, where(c)), postState(c)));
+}
+const byTime = (a, b) => (a.time ?? '99').localeCompare(b.time ?? '99');
+const dropOn = due => ({
+  ondragenter: accept,
+  ondragover: e => { if (dragged?.kind === 'content') { e.preventDefault(); e.currentTarget.classList.add('target'); } },
+  ondragleave: e => { if (!e.currentTarget.contains(e.relatedTarget)) e.currentTarget.classList.remove('target'); },
+  ondrop: e => {
+    e.currentTarget.classList.remove('target');
+    if (dragged?.kind !== 'content') return;
+    e.preventDefault();
+    const c = state.content.find(x => x.id === dragged.id);
+    dragged = null;
+    if (c && c.due !== due) setContent(c.id, { due }, due ? `«${c.title}»: ${dayText(due)}` : `«${c.title}»: без даты`);
+  },
+});
+function contentWeek(list, showProject, add) {
+  const now = today(), monday = d => addDays(d, -((local(d).getDay() + 6) % 7));
+  const start = weekStart ?? monday(now);
+  const days = [0, 1, 2, 3, 4, 5, 6].map(i => addDays(start, i));
+  const week = list.filter(c => c.due >= days[0] && c.due <= days[6]);
+  const parked = list.filter(c => !c.due && c.status !== 'posted');
+  const waits = week.filter(c => c.status === 'review').length;
+  const go = d => { weekStart = d; render(); };
+  const dayName = d => { const s = new Intl.DateTimeFormat('ru-RU', { weekday: 'long' }).format(local(d)); return s[0].toUpperCase() + s.slice(1); };
+  return h('div', { class: 'week-wrap' },
+    h('div', { class: 'week-head' },
+      h('div', {}, h('h2', {}, `${dayText(days[0])} – ${dayText(days[6])}`),
+        h('p', { class: 'hint' }, `${plural(week.length, 'пост', 'поста', 'постов')} на неделе${waits ? `, ${waits} ${waits === 1 ? 'ждёт' : 'ждут'} твоего «да»` : ''}`)),
+      h('span', { class: 'grow' }),
+      h('button', { class: 'btn', type: 'button', 'data-key': 'week-prev', 'aria-label': 'Прошлая неделя', onclick: () => go(addDays(start, -7)) }, '‹'),
+      h('button', { class: 'btn', type: 'button', 'data-key': 'week-now', onclick: () => go(null) }, 'Сегодня'),
+      h('button', { class: 'btn', type: 'button', 'data-key': 'week-next', 'aria-label': 'Следующая неделя', onclick: () => go(addDays(start, 7)) }, '›')),
+    h('div', { class: 'week' }, days.map(d => {
+      const items = week.filter(c => c.due === d).sort(byTime);
+      return h('section', { class: `wday${d === now ? ' now' : ''}`, 'aria-label': `${dayName(d)}, ${dayText(d)}: ${items.length}`, ...dropOn(d) },
+        h('div', { class: 'wday-head' }, h('b', {}, dayName(d)), h('span', {}, String(Number(d.slice(8))))),
+        h('div', { class: 'wday-posts' }, items.map(c => postCard(c)),
+          h('button', { class: 'wday-add', type: 'button', 'data-key': `wadd-${d}`, 'aria-label': `Добавить пост на ${dayText(d)}`, onclick: () => add({ due: d }) }, icon('plus'))));
+    })),
+    h('div', { class: 'week-foot' }, h('span', { class: 'hint wide-only' }, 'Перетащи пост, чтобы перенести на другой день.'), h('span', { class: 'grow' }),
+      h('button', { class: 'btn', type: 'button', 'data-key': 'parked', 'aria-expanded': String(parkedOpen), onclick: () => { parkedOpen = !parkedOpen; render(); }, ...dropOn(null) }, `Без даты · ${parked.length}`)),
+    parkedOpen ? h('div', { class: 'library', ...dropOn(null) }, parked.length ? parked.map(c => postCard(c)) : h('p', { class: 'hint' }, 'Сюда складываем идеи, которым ещё не назначен день.')) : null);
+}
+function contentLibrary(list) {
+  const items = [...list].sort((a, b) => (b.due ?? '9').localeCompare(a.due ?? '9') || byTime(a, b));
+  return items.length ? h('div', { class: 'library' }, items.map(c => postCard(c, true))) : h('div', { class: 'blank' }, 'Постов пока нет.');
+}
+function postDialog(c) {
+  const dlg = $('#dialog');
+  const set = (status, text) => { dlg.close(); setContent(c.id, { status }, text); };
+  const btn = (label, cls, run) => h('button', { class: `btn ${cls}`, type: 'button', onclick: run }, label);
+  const actions = c.status === 'review' ? [btn('Одобрить', 'main', () => set('ready', `Одобрено: «${c.title}»`)), btn('Переделать', '', () => set('edit', `«${c.title}» вернул в монтаж`))]
+    : c.status === 'ready' ? [btn('Опубликовано', 'main', () => set('posted', `«${c.title}» вышел`)), btn('Переделать', '', () => set('edit', `«${c.title}» вернул в монтаж`))]
+    : c.status === 'posted' ? [] : [btn('Отправить на проверку', 'main', () => set('review', `«${c.title}» ждёт проверки`))];
+  const row = (k, v) => v ? [h('dt', {}, k), h('dd', {}, v)] : null;
+  const when = c.due ? [new Intl.DateTimeFormat('ru-RU', { weekday: 'long', day: 'numeric', month: 'long' }).format(local(c.due)), c.time].filter(Boolean).join(' · ') : 'Без даты';
+  dlg.replaceChildren(h('div', { class: 'post-view' },
+    h('div', { class: 'post-preview' }, postArt(c)),
+    h('div', { class: 'post-side' },
+      h('div', { class: 'row' }, h('span', { class: 'format-tag' }, where(c)), h('span', { class: 'grow' }),
+        h('button', { class: 'x', type: 'button', 'aria-label': 'Закрыть', onclick: () => dlg.close() }, '×')),
+      h('h2', { id: 'dialog-title' }, c.title),
+      c.note ? [h('span', { class: 'label' }, 'Текст'), h('p', { class: 'post-text' }, c.note),
+        h('div', { class: 'links' }, linksIn(c.note).map(u => h('a', { href: u, target: '_blank', rel: 'noopener noreferrer' }, icon('link'), h('span', {}, shortUrl(u)))))] : h('p', { class: 'hint' }, 'Текста пока нет.'),
+      h('dl', { class: 'post-facts' }, row('Когда', when), row('Проект', c.project_id ? projectName(c.project_id) : null), row('Делает', c.person ?? 'не назначен'), row('Этап', postState(c))),
+      actions.length ? h('div', { class: 'post-actions' }, actions) : null,
+      h('button', { class: 'btn', type: 'button', onclick: () => { dlg.close(); contentDialog(c); } }, 'Изменить'))));
+  dlg.setAttribute('aria-labelledby', 'dialog-title');
+  dlg.classList.add('post-dialog');
+  dlg.addEventListener('close', () => dlg.classList.remove('post-dialog'), { once: true });
+  dlg.showModal();
+}
+async function smallPicture(file) {
+  const img = await createImageBitmap(file).catch(() => { throw new Error('Не получилось открыть картинку. Нужен JPG или PNG'); });
+  for (let width = 540; width >= 180; width = Math.round(width * .8)) {
+    const w = Math.min(width, img.width), canvas = h('canvas', {});
+    canvas.width = w; canvas.height = Math.round(img.height * w / img.width);
+    canvas.getContext('2d').drawImage(img, 0, 0, canvas.width, canvas.height);
+    for (const q of [.8, .65, .5]) { const data = canvas.toDataURL('image/jpeg', q); if (data.length <= 46000) return data; }
+  }
+  throw new Error('Картинка слишком тяжёлая');
+}
+function coverField(c, picked) {
+  const view = h('div', { class: 'cover-view' }), err = h('span', { class: 'hint bad' });
+  const draw = () => {
+    const src = picked.value ?? (c ? coverOf(c) : null);
+    view.replaceChildren(...[src ? h('img', { src, alt: 'Обложка' }) : null,
+      src ? h('button', { class: 'btn', type: 'button', onclick: () => { picked.value = ''; file.value = ''; draw(); } }, 'Убрать') : null].filter(Boolean));
+  };
+  const file = h('input', { type: 'file', accept: 'image/*', onchange: async () => {
+    err.textContent = '';
+    if (!file.files[0]) return;
+    try { picked.value = await smallPicture(file.files[0]); draw(); } catch (e) { err.textContent = e.message; }
+  } });
+  draw();
+  return h('div', { class: 'cover-field' }, h('label', {}, 'Обложка', file), err, view);
 }
 const contentCal = add => ({
   kind: 'content', undated: true, resize: false, addLabel: 'контент',
@@ -2190,7 +2522,7 @@ const contentCal = add => ({
   foot: (c, showProject) => [showProject && c.project_id ? projectName(c.project_id) : null, c.person].filter(Boolean).join(' · ') || null,
   info: (c, name) => [c.project_id && projectName(c.project_id), name, c.format, c.person, c.due && dayText(c.due), CONTENT_STATUS[c.status], contentLate(c) && 'просрочено'].filter(Boolean).join(', '),
   cls: c => `${projectColor(c.project_id)}${c.status === 'posted' ? ' done' : ''}${contentLate(c) ? ' late' : ''}`,
-  open: c => contentDialog(c),
+  open: c => postDialog(c),
   add: d => add({ due: d }),
 });
 function contentStatusChip(c) {
@@ -2217,10 +2549,12 @@ function moveContent(id, status, before) {
   }, () => api('PATCH', `/api/content/${id}`, { status, before }));
   if (changed) toast(`Перенёс в «${CONTENT_STATUS[status]}»`);
 }
-const asContent = f => ({ title: f.title.trim(), project_id: Number(f.project_id) || null, format: f.format || null, person: f.person || null, start: null, due: f.due || null, status: f.status, note: f.note?.trim() || null });
+const asContent = f => ({ title: f.title.trim(), project_id: Number(f.project_id) || null, format: f.format || null, platform: f.platform || null, person: f.person || null, start: null, due: f.due || null, time: f.time || null, status: f.status, note: f.note?.trim() || null });
 function contentDialog(c, preset = {}) {
   const v = c ?? preset;
-  const body = f => { const { start, ...rest } = asContent(f); return rest; };
+  const picked = { value: preset.cover || undefined };
+  const cover = () => (picked.value === undefined ? {} : { cover: picked.value || null });
+  const body = f => { const { start, ...rest } = asContent(f); return { ...rest, ...cover() }; };
   openDialog(c ? 'Контент' : 'Новый контент', [
     titleField(v.title, 'Что выходит'),
     noteField(v.note, 'Сценарий и ссылки', 'Текст, сценарий, референс'),
@@ -2228,20 +2562,24 @@ function contentDialog(c, preset = {}) {
       h('label', {}, 'Проект', select(projectOptions(), String(v.project_id ?? ''), { name: 'project_id' })),
       h('label', {}, 'Формат', select([['', 'Не указан'], ...formats().map(x => [x, x])], v.format ?? '', { name: 'format' }))),
     h('div', { class: 'two' },
-      h('label', {}, 'Делает', select(peopleOptions(), v.person ?? '', { name: 'person' })),
-      input('Дата выхода', 'due', v.due, { type: 'date' })),
+      h('label', {}, 'Площадка', select([['', 'Не указана'], ...[...new Set([...PLATFORMS, v.platform].filter(Boolean))].map(x => [x, x])], v.platform ?? '', { name: 'platform' })),
+      h('label', {}, 'Делает', select(peopleOptions(), v.person ?? '', { name: 'person' }))),
+    h('div', { class: 'two' },
+      input('Дата выхода', 'due', v.due, { type: 'date' }),
+      input('Время', 'time', v.time, { type: 'time' })),
     h('label', {}, 'Этап', select(Object.entries(CONTENT_STATUS), v.status ?? 'idea', { name: 'status' })),
+    coverField(c, picked),
   ], c ? {
     now: f => {
       const x = state.content.find(y => y.id === c.id);
-      if (x) background(() => Object.assign(x, asContent(f)), () => api('PATCH', `/api/content/${c.id}`, body(f)));
+      if (x) background(() => { Object.assign(x, asContent(f), cover()); if (picked.value !== undefined) { coverMemo.delete(x.id); store(`cover-${x.id}`, ''); } }, () => api('PATCH', `/api/content/${c.id}`, body(f)));
     },
     remove: { warning: 'Удалится насовсем.', now: () => background(() => { state.content = state.content.filter(y => y.id !== c.id); }, () => api('DELETE', `/api/content/${c.id}`)) },
   } : {
     label: 'Добавить',
     now: f => {
-      const x = { id: --tempId, saving: true, ...asContent(f) };
-      background(() => state.content.unshift(x), () => api('POST', '/api/content', body(f)), () => { if (!$('#dialog').open) contentDialog(null, asContent(f)); });
+      const x = { id: --tempId, saving: true, ...asContent(f), ...cover() };
+      background(() => state.content.unshift(x), () => api('POST', '/api/content', body(f)), () => { if (!$('#dialog').open) contentDialog(null, { ...asContent(f), ...cover() }); });
       return x;
     },
     after: x => {
@@ -2515,6 +2853,11 @@ async function sendChat(c, ta, btn) {
     setTimeout(() => loadChats(true), 2500);
   } catch (e) { fail(e.message); }
 }
+function themeSection() {
+  const opt = (v, name) => h('button', { type: 'button', 'aria-pressed': String(theme === v), 'data-key': `theme-${v}`, onclick: () => { applyTheme(v); render(); } }, name);
+  return h('section', { class: 'section' }, h('div', { class: 'head' }, h('div', {}, h('h2', {}, 'Оформление'), h('p', {}, 'Запоминается на этом устройстве.')),
+    h('div', { class: 'switch', role: 'group', 'aria-label': 'Тема' }, opt('dark', 'Тёмная'), opt('light', 'Светлая'))));
+}
 function settings() {
   const test = state.daily.some(d => d.is_test) || state.tasks.some(t => t.is_test);
   const row = p => {
@@ -2526,9 +2869,10 @@ function settings() {
   };
   const fn = f => h('button', { class: 'line', type: 'button', 'data-key': `fn-${f.id}`, onclick: () => functionDialog(f) },
     h('span', {}, f.name, f.note ? h('span', { class: 'hint' }, f.note) : null), h('span', {}, `Ответственный: ${f.person ?? 'не указан'}`), f.controller ? h('span', {}, `Проверяет: ${f.controller}`) : null);
-  if (!state.me.owner) return [hero({ title: 'Настройки' }), mySection()];
+  if (!state.me.owner) return [hero({ title: 'Настройки' }), themeSection(), mySection()];
   return [
     hero({ title: 'Настройки' }),
+    themeSection(),
     state.me.open ? linkSection() : mySection(),
     h('section', { class: 'section' }, h('div', { class: 'head' }, h('h2', {}, 'Команда'),
       h('button', { class: 'btn main', type: 'button', 'data-key': 'add-person', onclick: () => personDialog() }, 'Добавить человека')),
