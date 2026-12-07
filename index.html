@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="15eec7626fde">
+<meta name="build" content="e8bf416dff99">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -998,11 +998,11 @@ dialog.post-dialog { width: min(820px, calc(100vw - 24px)); padding: 16px; }
 .cover-view img { width: 90px; border-radius: 10px; }
 
 @media (max-width: 760px) {
-  /* Телефон: дни идут сверху вниз, посты по два в ряд — вбок ничего не уезжает. */
-  .cweek { grid-template-columns: minmax(0, 1fr); overflow: visible; }
-  .wday { min-height: 0; }
-  .wday-head { justify-content: flex-start; flex-direction: row-reverse; justify-content: flex-end; }
-  .wday-posts, .library { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+  /* Телефон: неделя — лента дней, листается пальцем вбок и встаёт ровно на день. Край следующего виден. */
+  .cweek { grid-template-columns: none; grid-auto-flow: column; grid-auto-columns: 74%; scroll-snap-type: x mandatory; overscroll-behavior-x: contain; scrollbar-width: none; }
+  .wday { scroll-snap-align: start; min-height: 360px; }
+  .wday-add { align-self: stretch; }
+  .library { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .post-view { grid-template-columns: minmax(0, 1fr); }
   .post-preview { width: min(300px, 100%); margin: 0 auto; }
   .post-preview .art-title { font-size: 28px; }
@@ -1085,7 +1085,7 @@ dialog.post-dialog { width: min(820px, calc(100vw - 24px)); padding: 16px; }
   [data-theme=light] .tasks-bar.pinned { box-shadow: 0 -80px 0 0 #f7f8f1; }
 }
 .post-side .x { width: 36px; height: 36px; border: 0; border-radius: 50%; background: var(--glass); font-size: 20px; line-height: 1; }
-.wday-add { align-self: start; }
+@media (min-width: 761px) { .wday-add { align-self: start; } }
 .week-head h2 { white-space: nowrap; }
 @media (max-width: 760px) { .week-head h2 { font-size: 16px; } .week-head .btn { padding: 0 12px; } }
 [data-theme=light] .bubble:not(.out):not(.sk-bubble) { background: #fff; box-shadow: 0 1px 2px rgba(22, 21, 15, .16); }
@@ -2452,7 +2452,7 @@ function contentWeek(list, showProject, add) {
       h('button', { class: 'btn', type: 'button', 'data-key': 'week-prev', 'aria-label': 'Прошлая неделя', onclick: () => go(addDays(start, -7)) }, '‹'),
       h('button', { class: 'btn', type: 'button', 'data-key': 'week-now', onclick: () => go(null) }, 'Сегодня'),
       h('button', { class: 'btn', type: 'button', 'data-key': 'week-next', 'aria-label': 'Следующая неделя', onclick: () => go(addDays(start, 7)) }, '›')),
-    h('div', { class: 'cweek' }, days.map(d => {
+    h('div', { class: 'cweek', 'data-week': start }, days.map(d => {
       const items = week.filter(c => c.due === d).sort(byTime);
       return h('section', { class: `wday${d === now ? ' now' : ''}`, 'aria-label': `${dayName(d)}, ${dayText(d)}: ${items.length}`, ...dropOn(d) },
         h('div', { class: 'wday-head' }, h('b', {}, dayName(d)), h('span', {}, String(Number(d.slice(8))))),
@@ -3381,6 +3381,7 @@ function render() {
   const p = pageProject();
   const page = p ? 'project' : here().startsWith('#/chats') && CHATS() ? 'chats' : here().startsWith('#/content') && HAS_CONTENT() ? 'content' : here().startsWith('#/tasks') ? 'tasks' : here().startsWith('#/settings') ? 'settings' : 'home';
   month ??= thisMonth();
+  const strip = document.querySelector('.cweek'), weekAt = strip && { key: strip.dataset.week, left: strip.scrollLeft };
   const scroll = document.querySelector('.cal-scroll')?.scrollLeft, boardLeft = document.querySelector('.board')?.scrollLeft;
   $('#view').replaceChildren(...{ project: () => project(p), tasks, content: contentPage, chats, settings, home }[page]().flat(Infinity).filter(x => x !== null && x !== undefined && x !== false));
   document.body.classList.toggle('on-chats', page === 'chats');
@@ -3391,6 +3392,8 @@ function render() {
       k === 'content' && lateC ? h('span', { class: 'badge', role: 'img', 'aria-label': `Просрочено: ${lateC}` }, String(lateC)) : null), name)));
   if (key) document.querySelector(`[data-key="${CSS.escape(key)}"]`)?.focus({ preventScroll: true });
   if (boardLeft) document.querySelector('.board')?.scrollTo({ left: boardLeft, behavior: 'instant' });
+  const days = document.querySelector('.cweek');
+  if (days) days.scrollLeft = weekAt?.key === days.dataset.week ? weekAt.left : (days.querySelector('.wday.now') ?? days.firstChild).offsetLeft - days.firstChild.offsetLeft;
   const box = document.querySelector('.cal-scroll');
   if (box && scroll !== undefined) box.scrollLeft = scroll;
   else if (box) box.scrollLeft = (box.querySelector('.day.now')?.offsetLeft ?? 0) - 20;
