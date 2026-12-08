@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="76dc51966fb8">
+<meta name="build" content="ebf0fdc13754">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -1064,6 +1064,12 @@ dialog.post-dialog { width: min(520px, calc(100vw - 24px)); padding: 16px; }
 @media (max-width: 760px) { [data-theme=light] main:has(.tasks-bar) .cal-head.pinned { background: #f7f8f1; box-shadow: 0 8px 14px -10px rgba(22, 21, 15, .3); } }
 
 [data-theme=light] input[type=date].field, [data-theme=light] input[type=time].field { color-scheme: light; }
+
+/* Контент: проект — крошечной меткой (его видно по цвету), куда выходит — отдельной строкой. */
+.post .proj, .ccard .proj { padding: 1px 6px; border-radius: 6px; font-size: 9.5px; line-height: 1.5; }
+.post-where { max-width: 100%; padding: 2px 8px; border: 1px solid var(--line); border-radius: 8px; font-size: 11.5px; font-weight: 650; color: var(--ink-2); overflow-wrap: anywhere; }
+.post-where.none { border-style: dashed; font-weight: 500; color: var(--ink-3); }
+.ccard .post-where { display: inline-block; margin-top: 6px; }
 </style>
 </head>
 <body>
@@ -2324,22 +2330,25 @@ function contentBoard(list, showProject, add) {
   }));
 }
 function contentCard(c, showProject) {
-  return h('div', { class: `kcard${c.status === 'posted' ? ' done' : ''}${c.saving ? ' saving' : ''}`, 'data-id': c.id, 'data-key': `c${c.id}`, ...(c.saving ? {} : { ...opens(() => postDialog(c)), ...draggable(c, () => 0, 'content') }) },
+  return h('div', { class: `kcard ccard${c.status === 'posted' ? ' done' : ''}${c.saving ? ' saving' : ''}`, 'data-id': c.id, 'data-key': `c${c.id}`, ...(c.saving ? {} : { ...opens(() => postDialog(c)), ...draggable(c, () => 0, 'content') }) },
     h('div', { class: 'kcard-top' },
       h('span', { class: `when${contentLate(c) ? ' bad' : ''}` }, icon('date'), h('span', {}, c.due ? dayText(c.due) : 'Без даты', contentLate(c) ? ', просрочено' : null)),
       showProject && c.project_id ? h('span', { class: `proj ${projectColor(c.project_id)}` }, projectName(c.project_id)) : null),
-    h('div', { class: 't' }, c.title));
+    h('div', { class: 't' }, c.title),
+    whereLine(c));
 }
 const where = c => [c.platform, c.format].filter(Boolean).join(' · ');
+const whereLine = c => h('span', { class: `post-where${where(c) ? '' : ' none'}` }, where(c) || 'Площадка не указана');
 const refUrl = v => (v ? linksIn(/^https?:\/\//i.test(v) ? v : `https://${v}`)[0] ?? null : null);
 const postState = c => contentLate(c) ? h('span', { class: 'post-state late' }, 'Просрочено')
   : h('span', { class: `post-state s-${c.status}` }, CONTENT_STATUS[c.status]);
 function postCard(c, showProject) {
   return h('article', { class: `post${c.status === 'posted' ? ' done' : ''}${contentLate(c) ? ' late' : ''}${c.saving ? ' saving' : ''}`, 'data-key': `w${c.id}`,
-    'aria-label': [c.project_id && projectName(c.project_id), c.title, CONTENT_STATUS[c.status], contentLate(c) && 'просрочено'].filter(Boolean).join(', '),
+    'aria-label': [c.project_id && projectName(c.project_id), c.title, where(c), CONTENT_STATUS[c.status], contentLate(c) && 'просрочено'].filter(Boolean).join(', '),
     ...(c.saving ? {} : { ...opens(() => postDialog(c)), ...draggable(c, () => 0, 'content') }) },
     showProject && c.project_id ? h('span', { class: `proj ${projectColor(c.project_id)}` }, projectName(c.project_id)) : null,
-    h('b', {}, c.title));
+    h('b', {}, c.title),
+    whereLine(c));
 }
 const dropOn = due => ({
   ondragenter: accept,
@@ -2413,9 +2422,9 @@ const contentCal = add => ({
   doneToggle: true, isDone: c => c.status === 'posted', doneText: ['Вышедшие скрыты', 'Скрыть вышедшие', '＋ вышли', '− вышли'],
   sink: c => c.status === 'posted',
   name: c => c.title,
-  meta: c => [contentStatusChip(c), c.format, c.note && '📎'].filter(Boolean),
+  meta: c => [contentStatusChip(c), where(c), (c.note || c.ref) && '📎'].filter(Boolean),
   foot: (c, showProject) => (showProject && c.project_id ? projectName(c.project_id) : null),
-  info: (c, name) => [c.project_id && projectName(c.project_id), name, c.format, c.due && dayText(c.due), CONTENT_STATUS[c.status], contentLate(c) && 'просрочено'].filter(Boolean).join(', '),
+  info: (c, name) => [c.project_id && projectName(c.project_id), name, where(c), c.due && dayText(c.due), CONTENT_STATUS[c.status], contentLate(c) && 'просрочено'].filter(Boolean).join(', '),
   cls: c => `${projectColor(c.project_id)}${c.status === 'posted' ? ' done' : ''}${contentLate(c) ? ' late' : ''}`,
   open: c => postDialog(c),
   add: d => add({ due: d }),
