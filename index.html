@@ -2,7 +2,7 @@
 <html lang="ru" data-remote>
 <head>
 <meta charset="utf-8">
-<meta name="build" content="1bebb074e5e0">
+<meta name="build" content="458cf19e3781">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="robots" content="noindex, nofollow">
 <meta name="referrer" content="no-referrer">
@@ -1083,6 +1083,11 @@ dialog.post-dialog { width: min(520px, calc(100vw - 24px)); padding: 16px; }
 .ask { display: grid; gap: 12px; }
 .ask p { margin: 0; overflow-wrap: anywhere; }
 .ask .row { display: flex; gap: 8px; }
+
+/* Проект на карточке доски всегда в правом верхнем углу, дата переносится слева от него. */
+.kcard-top { flex-wrap: nowrap; align-items: flex-start; }
+.kcard-top .when { flex: 1 1 0; min-width: 0; }
+.kcard .kcard-top .proj { flex: 0 0 auto; max-width: 55%; margin-left: auto; overflow: hidden; white-space: nowrap; text-overflow: ellipsis; }
 </style>
 </head>
 <body>
@@ -1341,7 +1346,8 @@ function toast(msg, action) {
 async function attempt(fn) { try { await fn(); } catch (e) { toast(e.message); } }
 const deadline = t => t.due || t.start;
 const isLate = t => t.status !== 'done' && !!deadline(t) && deadline(t) < today();
-const projectName = id => state.projects.find(p => p.id === id)?.name ?? 'Без проекта';
+const shortName = name => (name.includes('|') ? name.split('|').pop().trim().split(/\s+/)[0] || name : name);
+const projectName = id => { const name = state.projects.find(p => p.id === id)?.name; return name ? shortName(name) : 'Без проекта'; };
 const fnOf = t => state.functions.find(f => f.id === t.function_id);
 const departments = () => [...new Set(state.functions.map(f => f.dept))];
 const projectColor = id => { const i = state.projects.findIndex(p => p.id === id); return i < 0 ? 'p0' : `p${i % 6 + 1}`; };
@@ -1349,7 +1355,7 @@ const projectColor = id => { const i = state.projects.findIndex(p => p.id === id
 function select(opts, current, props) {
   return h('select', props, opts.map(([v, label]) => h('option', { value: v, selected: v === current }, label)));
 }
-const projectOptions = () => [['', 'Без проекта'], ...state.projects.map(p => [String(p.id), p.name])];
+const projectOptions = () => [['', 'Без проекта'], ...state.projects.map(p => [String(p.id), shortName(p.name)])];
 const peopleOptions = () => [['', 'Не назначено'], ...state.people.map(p => [p.name, p.name])];
 function revenue(projectId) {
   const p = state.projects.find(x => x.id === projectId);
@@ -1826,7 +1832,7 @@ function tasksBlock(list, filter, projectId) {
     h('div', { class: 'switch', role: 'group', 'aria-label': 'Вид' }, tab('board', 'Доска', 'board'), tab('calendar', 'Календарь', 'date'), STAGES ? tab('stages', 'Этапы', 'date') : null),
     h('div', { class: 'picks' },
       state.people.length ? pickFilter(filter, 'person', 'Кто', 'все', [...state.people.map(p => ({ value: p.name, label: p.name })), { value: 'none', label: 'Не назначено' }]) : null,
-      projectId === null ? pickFilter(filter, 'project', 'Проект', 'все', [...state.projects.map(p => ({ value: String(p.id), label: p.name, color: projectColor(p.id) })), { value: 'none', label: 'Без проекта' }]) : null),
+      projectId === null ? pickFilter(filter, 'project', 'Проект', 'все', [...state.projects.map(p => ({ value: String(p.id), label: shortName(p.name), color: projectColor(p.id) })), { value: 'none', label: 'Без проекта' }]) : null),
     h('span', { class: 'grow' }),
     count,
     state.me.ai ? h('button', { class: 'btn icon-btn', type: 'button', 'data-key': 'assistant', title: 'Помощник', 'aria-label': 'Помощник', onclick: () => assistantDialog(projectId) }, icon('spark')) : null,
@@ -1843,7 +1849,7 @@ function tasksBlock(list, filter, projectId) {
 }
 function filterGroups(projectId) {
   return [
-    projectId === null && ['project', 'Проект', [...state.projects.map(p => [String(p.id), p.name]), ['none', 'Без проекта']]],
+    projectId === null && ['project', 'Проект', [...state.projects.map(p => [String(p.id), shortName(p.name)]), ['none', 'Без проекта']]],
     ['person', 'Ответственный', [...state.people.map(p => [p.name, p.name]), ['none', 'Не назначено']]],
     ['status', 'Состояние', [...Object.entries(STATUS), ['late', 'Просрочено']]],
   ].filter(Boolean);
@@ -2304,7 +2310,7 @@ function contentBlock(list, filter, projectId) {
   const bar = h('div', { class: 'tasks-bar' }, h('div', { class: 'toolbar' },
     h('div', { class: 'switch', role: 'group', 'aria-label': 'Вид' }, tab('week', 'Неделя', 'content'), tab('calendar', 'Месяц', 'date'), tab('board', 'Доска', 'board')),
     h('div', { class: 'picks content-picks' },
-      projectId === null ? pickFilter(filter, 'project', 'Проект', 'все', [...state.projects.map(p => ({ value: String(p.id), label: p.name, color: projectColor(p.id) })), { value: 'none', label: 'Без проекта' }]) : null,
+      projectId === null ? pickFilter(filter, 'project', 'Проект', 'все', [...state.projects.map(p => ({ value: String(p.id), label: shortName(p.name), color: projectColor(p.id) })), { value: 'none', label: 'Без проекта' }]) : null,
       pickFilter(filter, 'format', 'Формат', 'все', [...formats().map(x => ({ value: x, label: x })), { value: 'none', label: 'Не указан' }]),
     ),
     h('span', { class: 'grow' }),
